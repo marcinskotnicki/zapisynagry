@@ -97,6 +97,20 @@ if ($editId > 0 && $livePoll) {
                        [$editId, (int)$livePoll['id']]);
     if (!$editCand) redirect('edit_poll.php?poll=' . (int)$livePoll['id']);
 }
+/* ---- Target: a candidate in the poll still being CREATED ------------------
+ * ?edit_draft=<index> — the same editor, for an option of a poll that is not
+ * saved yet: it lives in the session draft, so it is changed there. Only in
+ * draft mode (a live poll's options are edited by id, above), and only an
+ * index that exists. Nobody has voted on a draft, so nothing about it is
+ * locked: it is the proposer's own, still being written.                   */
+$editDraftIdx = null;
+if (!$livePoll && isset($draft)) {
+    $want = $_GET['edit_draft'] ?? $_POST['edit_draft'] ?? null;
+    if ($want !== null && $want !== '' && isset($draft['games'][(int)$want])) {
+        $editDraftIdx = (int)$want;
+    }
+}
+
 /* Where "back" / "cancel" return to: the poll this game is being added to.
  * An EXISTING poll -> its edit page; a poll still being created -> the
  * new-poll form, where the draft is waiting. Used by the first screen (the
@@ -186,7 +200,8 @@ if ($mode === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
      * a thumbnail from the library should not silently strip it off games that
      * were using it just because somebody re-saved the form. */
     if ($cand['source'] !== 'bgg' && !thumbnail_is_predefined($cand['thumbnail'])) {
-        $cand['thumbnail'] = $editCand ? (string)($editCand['thumbnail'] ?? '') : '';
+        $cand['thumbnail'] = $editCand ? (string)($editCand['thumbnail'] ?? '')
+            : ($editDraftIdx !== null ? (string)($draft['games'][$editDraftIdx]['thumbnail'] ?? '') : '');
     }
     if ($cand['name'] === '' || !text_has_content($cand['name'])
         || text_too_long($cand['name'], TEXT_NAME_MAX)) {
@@ -199,6 +214,7 @@ if ($mode === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             // Keep the edit target across the failed submit, or saving again
             // would append a duplicate instead of updating the row.
             'edit_id' => $editCand ? (int)$editCand['id'] : 0,
+            'edit_draft' => $editDraftIdx,
             'cancel_url' => $candCancel,
 
         // Editions to offer beside the name; [] unless enabled and BGG has several.
@@ -295,8 +311,33 @@ if ($mode === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         unset($_SESSION['poll_live_edit']);           // one candidate per trip
         redirect('edit_poll.php?poll=' . $livePollId);
     }
-    $draft['games'][] = $cand;                       // append to the session draft
+    if ($editDraftIdx !== null) {
+        $draft['games'][$editDraftIdx] = $cand;      // changed in place, same position
+    } else {
+        $draft['games'][] = $cand;                   // append to the session draft
+    }
     redirect('add_poll.php?table=' . $tableId);      // back to the poll screen
+}
+
+/* ---- EDIT a draft candidate -> prefilled form ---------------------------- *
+ * The draft already holds it in the form's own shape. Same placement and
+ * reasoning as the live edit below: it must come before the routes that start
+ * a NEW candidate. */
+if ($editDraftIdx !== null && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $cand = array_merge(poll_candidate_defaults(), $draft['games'][$editDraftIdx]);
+    tpl_render('header', ['page_title' => t('poll_cand_edit_title')]);
+    tpl_render('poll_candidate_form', [
+        'table' => $table, 'cand' => $cand, 'source' => $cand['source'],
+        'thumbs' => $cand['source'] === 'bgg'
+            ? []
+            : db_all('SELECT id, filename FROM predefined_thumbnails ORDER BY id DESC'),
+        'error' => null, 'csrf' => csrf_field(),
+        'edit_draft' => $editDraftIdx,
+        'cancel_url' => $candCancel,
+        'versions' => game_pick_versions($cand['bgg_id'] ?? 0),
+    ]);
+    tpl_render('footer');
+    exit;
 }
 
 /* ---- EDIT an existing candidate -> prefilled form ------------------------ *

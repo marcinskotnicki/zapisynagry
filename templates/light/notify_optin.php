@@ -15,7 +15,9 @@
  * ============================================================================= */
 if (!notify_user_choice()) return;
 ?>
-<div class="field field-notify">
+<?php // 'adv' => true from the game and poll forms: an advanced field there,
+      // hidden in the short form (form_simple_class()). Not on sign-up or voting. ?>
+<div class="field field-notify<?= !empty($adv) ? ' adv-field' : '' ?>">
     <label class="check">
         <input type="checkbox" name="notify_me" value="1"<?= notify_optin_default() ? ' checked' : '' ?>>
         <?= e(t('notify_optin')) ?>

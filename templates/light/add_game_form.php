@@ -28,6 +28,10 @@ $action  = $action  ?? ('add_game.php?table=' . (int)$table['id']);   // where t
 $is_edit = $is_edit ?? false;
 $title   = $title   ?? t('addgame_title');
 $captcha = $captcha ?? '';                                       // '' = no captcha block
+/* SIMPLE FORMS (see form_simple_class()): fields marked adv-field are hidden for
+ * visitors who get the short form. Length and weight are advanced EXCEPT when
+ * adding a game by hand — then nothing has filled them in, and they matter. */
+$advLW = ($is_edit || $isBgg) ? ' adv-field' : '';
 ?>
 <div class="card">
     <h1><?= e($title) ?></h1>
@@ -36,7 +40,7 @@ $captcha = $captcha ?? '';                                       // '' = no capt
         <p class="msg msg-error"><?= e($error) ?></p>
     <?php endif; ?>
 
-    <form method="post" action="<?= e($action) ?>" class="game-form">
+    <form method="post" action="<?= e($action) ?>" class="game-form<?= form_simple_class() ?>">
         <?= $csrf ?>
         <?= antibot_field() ?>
         <input type="hidden" name="mode" value="save">
@@ -109,11 +113,11 @@ $captcha = $captcha ?? '';                                       // '' = no capt
               // a hidden field left a hole and the row below could not fill it.
               // Order is unchanged; only the grouping is. ?>
         <div class="field-row">
-            <div class="field field-length_minutes">
+            <div class="field field-length_minutes<?= $advLW ?>">
                 <label for="length_minutes"><?= e(t('f_length')) ?></label>
                 <input type="number" id="length_minutes" name="length_minutes" min="0" value="<?= e($game['length_minutes']) ?>">
             </div>
-            <div class="field field-weight">
+            <div class="field field-weight<?= $advLW ?>">
                 <label for="weight"><?= e(t('f_weight')) ?></label>
                 <input type="number" id="weight" name="weight" min="1" max="5" step="0.01" value="<?= e($game['weight']) ?>">
             </div>
@@ -179,12 +183,12 @@ $captcha = $captcha ?? '';                                       // '' = no capt
         <?php /* "Email me about this" — rendered only where the club leaves the
                  choice to people; the partial decides. Placed right under the
                  address it applies to, since it means nothing without one. */ ?>
-        <?php tpl_render('notify_optin'); ?>
+        <?php tpl_render('notify_optin', ['adv' => true]); ?>
 
         </div>
 
         <?php if (email_require_mode() === 2): // per-game rule: proposer decides (their own email then required too) ?>
-            <div class="field field-check field-require_email">
+            <div class="field field-check field-require_email adv-field">
                 <label>
                     <input type="checkbox" name="require_email" value="1" <?= (int)($game['require_email'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('f_require_email')) ?>
@@ -193,7 +197,7 @@ $captcha = $captcha ?? '';                                       // '' = no capt
         <?php endif; ?>
 
         <?php if (!$is_edit): // add-self only makes sense when creating a new game ?>
-            <div class="field field-check field-add_self">
+            <div class="field field-check field-add_self adv-field">
                 <label>
                     <input type="checkbox" name="add_self" value="1" <?= (int)$game['add_self'] === 1 ? 'checked' : '' ?>>
                     <?= e(t('f_addself')) ?>
@@ -206,7 +210,7 @@ $captcha = $captcha ?? '';                                       // '' = no capt
               // it does not hand you a rules PDF or a how-to-play video, and the
               // person bringing the copy is the one who has those. ?>
         <?php if (opt_bool('allow_manual_links')): ?>
-            <div class="field field-manual_link">
+            <div class="field field-manual_link adv-field">
                 <label for="manual_link"><?= e(t('f_manual_link')) ?></label>
                 <input type="url" id="manual_link" name="manual_link"
                        value="<?= e($game['manual_link'] ?? '') ?>" placeholder="https://">
@@ -233,6 +237,7 @@ $captcha = $captcha ?? '';                                       // '' = no capt
         <?php // Data-protection consent. Renders nothing for a signed-in visitor,
               // or when the admin has left the wording empty. ?>
         <?= consent_field() ?>
+        <?= form_more_link() ?>
         <div class="form-actions">
             <button type="submit" class="btn btn-primary"><?= $is_edit ? e(t('save')) : e(t('f_save')) ?></button>
             <a class="btn" href="index.php"><?= e(t('cancel')) ?></a>

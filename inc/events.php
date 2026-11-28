@@ -1249,6 +1249,68 @@ function game_deletion_mode() {
 }
 
 /** How a soft-deleted game is shown. */
+/* =============================================================================
+ *  SIMPLE FORMS — hiding the advanced fields of the game and poll forms.
+ * -----------------------------------------------------------------------------
+ *  The appearance option simple_forms decides who sees a shorter form:
+ *    never     — everybody sees everything (DEFAULT: nothing changes);
+ *    guests    — visitors who are not signed in get the short form;
+ *    nonadmins — everybody but admins does;
+ *    toggle    — everybody does, with a small "more options" link that shows
+ *                the rest.
+ *  Hidden, not removed: the fields stay in the form (display: none) and are
+ *  sent with what they were filled in with — the defaults on a new form, the
+ *  stored values when editing. The point is a less daunting form, not taking
+ *  any option away. Each advanced field carries the class "adv-field"; the
+ *  form carries "form-simple" when they are to be hidden (form_simple_class()).
+ * ============================================================================= */
+
+/** @return string[] The stored values, in the order the admin dropdown offers them. */
+function simple_forms_modes() {
+    return ['never', 'guests', 'nonadmins', 'toggle'];
+}
+
+/** @return string The admin's choice, made safe ('never' for anything unknown). */
+function simple_forms_mode() {
+    $m = trim((string)opt('simple_forms'));
+    return in_array($m, simple_forms_modes(), true) ? $m : 'never';
+}
+
+/**
+ * Does THIS visitor get the short form? 'hide', 'toggle' (hidden, with the
+ * "more options" link) or '' (the full form).
+ * @return string
+ */
+function simple_forms_for_viewer() {
+    switch (simple_forms_mode()) {
+        case 'guests':    return current_user() ? '' : 'hide';
+        case 'nonadmins': return is_admin() ? '' : 'hide';
+        case 'toggle':    return 'toggle';
+        default:          return '';
+    }
+}
+
+/**
+ * The class(es) to add to a game or poll <form>: ' form-simple' when its
+ * advanced fields are to be hidden for this visitor, '' otherwise. With a
+ * leading space, so it can be appended to an existing class attribute.
+ * @return string
+ */
+function form_simple_class() {
+    return simple_forms_for_viewer() !== '' ? ' form-simple' : '';
+}
+
+/**
+ * The small grey "more options" link, placed at the end of the form — only in
+ * 'toggle' mode, and only while something is hidden. A click shows the
+ * advanced fields (js/scripts.js) and removes the link.
+ * @return string HTML, or ''.
+ */
+function form_more_link() {
+    if (simple_forms_for_viewer() !== 'toggle') return '';
+    return '<p class="form-more"><a href="#" class="form-more-link" data-form-more>' . e(t('form_more_options')) . '</a></p>';
+}
+
 function deleted_games_displays() {
     return ['name', 'full'];
 }

@@ -10,6 +10,7 @@
  *
  *  The 'do' field says which button was pressed:
  *    addgame   -> jump to add_poll_game.php to append a candidate
+ *    edit:<idx> -> open candidate #idx in add_poll_game.php's form, to change it
  *    rem:<idx> -> remove candidate #idx from the draft
  *    cancel    -> discard the draft
  *    finish    -> validate + persist the poll (and seed proposer self-votes)
@@ -55,7 +56,7 @@ if (!isset($_SESSION['poll_draft']) || (int)($_SESSION['poll_draft']['table_id']
         'add_self'      => 1,
         'require_email' => 0,           // per-poll email rule (shown only in option mode 2)
         'allow_others'  => 0,           // opt-in: let anyone add candidate games
-        'show_results'  => 0,           // opt-in: show who voted for what
+        'show_results'  => 1,           // show who voted for what — ON by default for a new poll
         'others_library'=> 0,           // opt-in: others may only add from MY library
         'wait_deadline' => 0,           // opt-in: run to the deadline instead of ending on the first full candidate
         'notify_votes'  => 0,           // opt-in: email me about every vote (and options others add)
@@ -106,6 +107,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($do === 'addgame') {
         redirect('add_poll_game.php?table=' . $tableId);   // go append a candidate
+
+    } elseif (strpos($do, 'edit:') === 0) {
+        // Edit a candidate already in the draft (button value "edit:<idx>").
+        $idx = (int)substr($do, 5);
+        if (isset($draft['games'][$idx])) {
+            redirect('add_poll_game.php?table=' . $tableId . '&edit_draft=' . $idx);
+        }
+        redirect('add_poll.php?table=' . $tableId);
 
     } elseif (strpos($do, 'rem:') === 0) {
         // Remove a candidate by index (button value is "rem:<idx>").

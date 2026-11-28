@@ -63,6 +63,7 @@ $OPTION_VALUES = [
     'log_retention_days',   // 0 = keep everything
     'game_deletion',        // choose|soft|hard; validated below
     'deleted_games_display',// name|full; validated below
+    'simple_forms',         // never|guests|nonadmins|toggle; validated below
     /* One per list — see library_pagination(). Same three values each.
        The old single un-scoped setting is deliberately NOT here any more: it
        is no longer editable, surviving only as the fallback these three inherit
@@ -331,6 +332,9 @@ function option_sanitize($key, $val) {
             break;
         case 'deleted_games_display':
             if (!in_array($val, deleted_games_displays(), true)) return null;
+            break;
+        case 'simple_forms':
+            if (!in_array($val, simple_forms_modes(), true)) return null;
             break;
         case 'library_pagination':
         case 'library_pagination_common':

@@ -520,6 +520,10 @@ inna'),                                -- game-language dropdown options, ONE PE
     --   in a "deleted games" block (display only), instead of at their own
     --   tables. OFF by default.
     ('group_deleted_games', '0'),
+    -- simple_forms: hide the advanced fields of the game/poll forms from:
+    --   never (DEFAULT) | guests | nonadmins | toggle (everybody, with a
+    --   "more options" link). See form_simple_class() in inc/events.php.
+    ('simple_forms', 'never'),
     -- club_bgg_collection: the BGG link the club shelf was last synced from,
     --   pre-filled in the admin's sync form. Set by the sync itself.
     ('club_bgg_collection', ''),

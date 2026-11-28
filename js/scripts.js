@@ -1080,3 +1080,17 @@
     }
 
 })();
+
+/* "More options" on a shortened game or poll form (option simple_forms, toggle
+ * mode): show the hidden advanced fields and drop the link. Delegated, so it
+ * works on any form that carries it. Without JavaScript the fields simply stay
+ * hidden — and are still sent, with their defaults. */
+document.addEventListener('click', function (ev) {
+    var link = ev.target.closest ? ev.target.closest('[data-form-more]') : null;
+    if (!link) return;
+    ev.preventDefault();
+    var form = link.closest('form');
+    if (form) form.classList.remove('form-simple');
+    var wrap = link.closest('.form-more');
+    if (wrap) wrap.remove();
+});

@@ -54,7 +54,11 @@
     <form id="poll-settings" method="post" action="<?= $reopen ? 'reopen_poll.php?game=' . (int)$reopen['game_id'] : 'edit_poll.php?poll=' . (int)$poll['id'] ?>"
         data-day-date="<?= e($day['day_date'] ?? '') ?>"
         data-day-start="<?= e($day['start_time'] ?? '') ?>"
-        data-grace-hours="<?= (int)opt_int('overnight_grace_hours') ?>">
+        data-grace-hours="<?= (int)opt_int('overnight_grace_hours') ?>"
+        <?php // Simple forms (form_simple_class()) — but never when REOPENING a
+              // poll: its deadline has just been moved and the page asks the
+              // author to check it, so it must be on show. ?>
+        class="<?= $reopen ? '' : trim(form_simple_class()) ?>">
         <?= $csrf ?>
         <?= antibot_field() ?>
         <?php if ($reopen): ?>
@@ -90,7 +94,7 @@
                 <p class="field-note"><?= e(t('f_start_range', $bounds['min'], $bounds['max'])) ?></p>
             <?php endif; ?>
         </div>
-        <div class="field field-p_deadline">
+        <div class="field field-p_deadline adv-field">
             <?php // Hours BEFORE the start when voting closes; 0 removes the deadline.
                   // Moving the start time above shifts this along with it. ?>
             <label for="p_deadline"><?= e(t('poll_deadline_hours')) ?></label>
@@ -120,7 +124,7 @@
                * options somebody else adds. Only while the club sends
                * notifications at all. */ ?>
         <?php if (notify_enabled()): ?>
-            <div class="field field-check field-notify_votes">
+            <div class="field field-check field-notify_votes adv-field">
                 <label>
                     <input type="checkbox" name="notify_votes" value="1" <?= (int)($poll['notify_votes'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('poll_notify_votes')) ?>
@@ -133,7 +137,7 @@
               // proposer decides. In the other modes the box isn't rendered and
               // the controller leaves the stored value alone. ?>
         <?php if (email_require_mode() === 2): ?>
-            <div class="field field-check field-require_email">
+            <div class="field field-check field-require_email adv-field">
                 <label>
                     <input type="checkbox" name="require_email" value="1" <?= (int)($poll['require_email'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('f_require_email')) ?>
@@ -142,7 +146,7 @@
         <?php endif; ?>
 
         <?php if (poll_optin_relevant($poll)): // hidden when nothing is restricted anyway ?>
-            <div class="field field-check field-allow_others">
+            <div class="field field-check field-allow_others adv-field">
                 <label>
                     <input type="checkbox" name="allow_others" value="1" <?= (int)$poll['allow_others_add'] === 1 ? 'checked' : '' ?>>
                     <?= e(t('poll_allow_others')) ?>
@@ -150,7 +154,7 @@
             </div>
             <?php // Nested for the same reason as on the add form. ?>
             <?php if (!empty($can_restrict_library)): ?>
-                <div class="field field-check field-others_library">
+                <div class="field field-check field-others_library adv-field">
                     <label>
                         <input type="checkbox" name="others_library" value="1" <?= (int)($poll['others_from_library'] ?? 0) === 1 ? 'checked' : '' ?>>
                         <?= e(t('poll_others_library')) ?>
@@ -160,7 +164,7 @@
             <?php endif; ?>
         <?php endif; ?>
         <?php // Always shown, so an absent key genuinely means unticked. ?>
-        <div class="field field-check field-show_results">
+        <div class="field field-check field-show_results adv-field">
             <label>
                 <input type="checkbox" name="show_results" value="1" <?= (int)($poll['show_results'] ?? 0) === 1 ? 'checked' : '' ?>>
                 <?= e(t('poll_show_results')) ?>
@@ -170,7 +174,7 @@
         <?php // Run to the deadline instead of ending on the first full candidate. ?>
         <?php // Only while the club offers it (allow_poll_wait). ?>
         <?php if (poll_wait_allowed()): ?>
-            <div class="field field-check field-wait_deadline">
+            <div class="field field-check field-wait_deadline adv-field">
                 <label>
                     <input type="checkbox" name="wait_deadline" value="1" <?= (int)($poll['wait_for_deadline'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('poll_wait_deadline')) ?>
@@ -181,7 +185,7 @@
 
         <?php /* If somebody leaves the game this poll turns into: nothing, or
                * back to the poll (see poll_revert_on_leave()). Off by default. */ ?>
-        <div class="field field-revert_mode">
+        <div class="field field-revert_mode adv-field">
             <label for="p_revert"><?= e(t('poll_revert_mode')) ?></label>
             <select id="p_revert" name="revert_mode">
                 <?php foreach (poll_revert_modes() as $rm): ?>
@@ -191,6 +195,7 @@
             <p class="field-note"><?= e(t('poll_revert_mode_note')) ?></p>
         </div>
 
+        <?= $reopen ? '' : form_more_link() ?>
     </form>
 
     <?php // ---- Candidates ---------------------------------------------- ?>

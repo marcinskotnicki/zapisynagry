@@ -1784,3 +1784,12 @@ trix-toolbar .trix-button--dialog {
    card there naming the table it came from. */
 .deleted-game-origin { margin: 0.2rem 0 0.15rem; font-size: 0.8rem; }
 .table-block-deleted { opacity: 0.92; }
+
+/* SIMPLE FORMS (option simple_forms): on a game or poll form marked
+   form-simple, the advanced fields are hidden — still in the form, still sent
+   with their values. The "more options" link (toggle mode) is small and grey,
+   at the end of the form; clicking it drops form-simple. */
+.form-simple .adv-field { display: none !important; }
+.form-more { margin: 0.4rem 0 0.6rem; font-size: 0.85rem; }
+.form-more a { color: #8a8f98; text-decoration: underline; }
+.form-more a:hover { color: inherit; }

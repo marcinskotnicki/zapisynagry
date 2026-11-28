@@ -33,7 +33,10 @@
     $pBounds = start_time_bounds($pDay);
     ?>
 
-    <form method="post" action="add_poll.php?table=<?= (int)$table['id'] ?>" class="poll-form"
+    <?php // Simple forms: fields marked adv-field are hidden for visitors who get
+          // the short form (form_simple_class()); they are still sent, with their
+          // defaults. The deadline among them — the club's default stands. ?>
+    <form method="post" action="add_poll.php?table=<?= (int)$table['id'] ?>" class="poll-form<?= form_simple_class() ?>"
         data-day-date="<?= e($pDay['day_date'] ?? '') ?>"
         data-day-start="<?= e($pDay['start_time'] ?? '') ?>"
         data-grace-hours="<?= (int)opt_int('overnight_grace_hours') ?>">
@@ -56,8 +59,8 @@
             <?php /* "Email me about this" — only where the club leaves the choice
                      to people; the partial decides. Under the address, since it
                      means nothing without one. */ ?>
-            <?php tpl_render('notify_optin'); ?>
-            <div class="field field-p_deadline">
+            <?php tpl_render('notify_optin', ['adv' => true]); ?>
+            <div class="field field-p_deadline adv-field">
                 <?php // Hours BEFORE the start when voting closes; 0 disables the deadline. ?>
                 <label for="p_deadline"><?= e(t('poll_deadline_hours')) ?></label>
                 <input type="number" id="p_deadline" name="deadline_hours" min="0" value="<?= (int)$draft['deadline_hours'] ?>">
@@ -90,7 +93,7 @@
             <textarea id="p_comment" name="comment" rows="2"><?= e($draft['comment']) ?></textarea>
         </div>
 
-        <div class="field field-check field-add_self">
+        <div class="field field-check field-add_self adv-field">
             <label>
                 <input type="checkbox" name="add_self" value="1" <?= (int)$draft['add_self'] === 1 ? 'checked' : '' ?>>
                 <?= e(t('poll_addself')) ?>
@@ -102,7 +105,7 @@
                * options somebody else adds. Only while the club sends
                * notifications at all. */ ?>
         <?php if (notify_enabled()): ?>
-            <div class="field field-check field-notify_votes">
+            <div class="field field-check field-notify_votes adv-field">
                 <label>
                     <input type="checkbox" name="notify_votes" value="1" <?= (int)($draft['notify_votes'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('poll_notify_votes')) ?>
@@ -115,7 +118,7 @@
               // proposer can still remove any of them from the edit screen.
               // Hidden when it wouldn't restrict anyone anyway (see the helper). ?>
         <?php if (poll_optin_relevant()): ?>
-            <div class="field field-check field-allow_others">
+            <div class="field field-check field-allow_others adv-field">
                 <label>
                     <input type="checkbox" name="allow_others" value="1" <?= (int)($draft['allow_others'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('poll_allow_others')) ?>
@@ -126,7 +129,7 @@
                    * nothing. Shown only to a proposer who HAS a library, or it
                    * would leave everyone else with nothing to pick. */ ?>
             <?php if (!empty($can_restrict_library)): ?>
-                <div class="field field-check field-others_library">
+                <div class="field field-check field-others_library adv-field">
                     <label>
                         <input type="checkbox" name="others_library" value="1" <?= (int)($draft['others_library'] ?? 0) === 1 ? 'checked' : '' ?>>
                         <?= e(t('poll_others_library')) ?>
@@ -139,7 +142,7 @@
         <?php /* OUTSIDE the block above on purpose: showing the votes has
                * nothing to do with who may add candidates, so it is offered
                * whatever that one is set to. */ ?>
-        <div class="field field-check field-show_results">
+        <div class="field field-check field-show_results adv-field">
             <label>
                 <input type="checkbox" name="show_results" value="1" <?= (int)($draft['show_results'] ?? 0) === 1 ? 'checked' : '' ?>>
                 <?= e(t('poll_show_results')) ?>
@@ -155,7 +158,7 @@
               // that quietly can't finish. ?>
         <?php // Only while the club offers it (allow_poll_wait). ?>
         <?php if (poll_wait_allowed()): ?>
-            <div class="field field-check field-wait_deadline">
+            <div class="field field-check field-wait_deadline adv-field">
                 <label>
                     <input type="checkbox" name="wait_deadline" value="1" <?= (int)($draft['wait_deadline'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('poll_wait_deadline')) ?>
@@ -166,7 +169,7 @@
 
         <?php /* If somebody leaves the game this poll turns into: nothing, or
                * back to the poll (see poll_revert_on_leave()). Off by default. */ ?>
-        <div class="field field-revert_mode">
+        <div class="field field-revert_mode adv-field">
             <label for="p_revert"><?= e(t('poll_revert_mode')) ?></label>
             <select id="p_revert" name="revert_mode">
                 <?php foreach (poll_revert_modes() as $rm): ?>
@@ -178,7 +181,7 @@
 
 
         <?php if (email_require_mode() === 2): // per-poll rule: proposer decides (their own email then required too) ?>
-            <div class="field field-check field-require_email">
+            <div class="field field-check field-require_email adv-field">
                 <label>
                     <input type="checkbox" name="require_email" value="1" <?= (int)($draft['require_email'] ?? 0) === 1 ? 'checked' : '' ?>>
                     <?= e(t('f_require_email')) ?>
@@ -195,6 +198,9 @@
                     <li>
                         <span class="cand-name"><?= e($g['name']) ?></span>
                         <span class="muted"><?= e(t('poll_req_short', (int)$g['required_players'])) ?></span>
+                        <?php // Edit, like an existing poll's options: saves this form first
+                              // (as every button here does), then opens the game form. ?>
+                        <button type="submit" name="do" value="edit:<?= (int)$idx ?>" formnovalidate class="btn btn-small"><?= e(t('edit')) ?></button>
                         <button type="submit" name="do" value="rem:<?= (int)$idx ?>" formnovalidate class="btn btn-small btn-danger"><?= e(t('delete')) ?></button>
                     </li>
                 <?php endforeach; ?>
@@ -208,6 +214,7 @@
         <p class="poll-form-add">
             <button type="submit" name="do" value="addgame" formnovalidate class="btn btn-danger"><?= e(t('poll_addgame')) ?></button>
         </p>
+        <?= form_more_link() ?>
         <div class="form-actions">
             <?php // Data-protection consent. Renders nothing for a signed-in visitor,
                   // or when the admin has left the wording empty. ?>

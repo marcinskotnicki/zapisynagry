@@ -368,6 +368,18 @@ $groupEnd = function () { echo '</div></details>'; };
         </div>
         <?php $toggle('group_deleted_games', 'opt_group_deleted_games_note');   // deleted games together below the tables ?>
 
+        <?php // Shorter game and poll forms for some visitors: the advanced
+              // fields hidden (still sent with their defaults). Default: never. ?>
+        <div class="field">
+            <label for="simple_forms"><?= e(t('opt_simple_forms')) ?></label>
+            <select id="simple_forms" name="simple_forms">
+                <?php foreach (simple_forms_modes() as $sfm): ?>
+                    <option value="<?= e($sfm) ?>"<?= simple_forms_mode() === $sfm ? ' selected' : '' ?>><?= e(t('opt_simple_forms_' . $sfm)) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p class="field-note"><?= e(t('opt_simple_forms_note')) ?></p>
+        </div>
+
         <?php // Optional per-day labels. Off by default; switching it off later
               // hides existing names without deleting them, so it is safe to try. ?>
         <?php $toggle('use_day_names'); ?>
