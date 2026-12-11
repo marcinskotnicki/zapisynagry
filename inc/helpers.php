@@ -51,10 +51,22 @@ function redirect($url) {
  *
  * @param string $msg   Already-translated, human-readable text.
  * @param string $kind  'ok' | 'error' | 'warn'.
+ * @param string $ctx   Where on the page it belongs, when that is not the top:
+ *                      'mailing' = the newsletter box at the bottom of the front
+ *                      page, which shows its own result next to its form.
+ *                      Anything else on the front page (a refused comment, a
+ *                      wrong captcha) is shown at the top of the page, where the
+ *                      visitor lands after the redirect.
  */
-function flash_set($msg, $kind = 'ok') {
+function flash_set($msg, $kind = 'ok', $ctx = '') {
     $_SESSION['flash'] = $msg;
     $_SESSION['flash_kind'] = in_array($kind, ['ok', 'error', 'warn'], true) ? $kind : 'ok';
+    $_SESSION['flash_ctx'] = (string)$ctx;
+}
+
+/** Where the pending flash belongs ('' = the top of the page). Does not clear it. */
+function flash_ctx() {
+    return isset($_SESSION['flash']) ? (string)($_SESSION['flash_ctx'] ?? '') : '';
 }
 
 /**
@@ -64,7 +76,7 @@ function flash_set($msg, $kind = 'ok') {
  */
 function flash_get() {
     $m = $_SESSION['flash'] ?? null;
-    unset($_SESSION['flash']);
+    unset($_SESSION['flash'], $_SESSION['flash_ctx']);
     return $m;
 }
 
@@ -1106,6 +1118,35 @@ function game_can_reopen_poll($g) {
     if (empty($g['poll_snapshot']) || !opt_bool('allow_poll_reopen')) return false;
     require_once __DIR__ . '/polls.php';
     return poll_reopen_check($g, isset($g['players']) && is_array($g['players']) ? count($g['players']) : null) !== null;
+}
+
+/**
+ * Does $text contain a link or an email address? For the option that keeps
+ * them out of comments by visitors who are not logged in (guest_comment_links,
+ * off by default) — comment spam carries one or the other, usually both.
+ *
+ * Catches: addresses (a@b.pl), links with a scheme or www., and bare domains
+ * ending in a common top-level domain ("sklep.pl", "example.com") — including
+ * the half-hidden kind ("gmail . com", "kontakt [at] firma.pl" still leaves
+ * "firma.pl"). Not clever on purpose: a real guest who is caught is told why,
+ * and can still write the same thing once logged in.
+ *
+ * @param string $text
+ * @return bool
+ */
+function text_has_link_or_email($text) {
+    $t = (string)$text;
+    if (preg_match('/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/iu', $t)) return true;            // an address
+    if (preg_match('#\b(?:https?://|ftp://|www\.)\S#i', $t)) return true;                    // a link
+    /* A bare domain: name(.name).tld. The ending must be LOWERCASE — domains
+     * are written that way, while a word after a full stop someone forgot the
+     * space after is capitalised: "Super gra.Co myślicie?", "Fajnie.To jest"
+     * end in .co / .to but are sentences. */
+    $tlds = 'com|net|org|pl|eu|info|io|biz|ru|ua|de|uk|co|me|us|xyz|top|online|site|shop|store|app|link|click|live|pro|cc|tk|ly|gg|tv|to';
+    if (preg_match('/\b[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.(?:' . $tlds . ')\b(?![.\w])/u', $t)) return true;
+    /* Spaced out to dodge a filter ("gmail . com", "firma .pl"): only the
+     * common endings, since " . to" or " . me" is ordinary text. */
+    return (bool)preg_match('/\b[A-Za-z0-9][A-Za-z0-9-]*(?:\s\.\s?|\s?\.\s)(?:com|net|org|pl|eu|info|ru)\b/u', $t);
 }
 
 /**

@@ -123,7 +123,7 @@ $OPTION_TOGGLES = [
     'use_captcha', 'allow_messaging', 'allow_guest_messaging', 'allow_custom_game_links', 'allow_manual_links',
     'allow_player_edit', 'admin_show_player_emails',
     'allow_user_template', 'allow_guest_template', 'allow_user_language', 'allow_guest_language',
-    'allow_start_outside_hours', 'mailing_list', 'antibot_honeypot',
+    'allow_start_outside_hours', 'mailing_list', 'antibot_honeypot', 'guest_comment_links',
     // show_venue_name is NOT here any more: the header_brand dropdown replaced
     // it, and leaving it in the toggle list would have every save rewrite it to
     // 0 (an absent checkbox reads as off), destroying the legacy value that

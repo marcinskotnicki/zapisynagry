@@ -948,6 +948,14 @@ $groupEnd = function () { echo '</div></details>'; };
             </label>
             <p class="field-note"><?= e(t('opt_antibot_honeypot_note')) ?></p>
         </div>
+        <?php // No links or email addresses in guests' comments — what comment spam carries. ?>
+        <div class="field field-check">
+            <label>
+                <input type="checkbox" name="guest_comment_links" value="1" <?= opt_bool('guest_comment_links') ? 'checked' : '' ?>>
+                <?= e(t('opt_guest_comment_links')) ?>
+            </label>
+            <p class="field-note"><?= e(t('opt_guest_comment_links_note')) ?></p>
+        </div>
     <?php $groupEnd(); ?>
 
     <?php /* 9. ADVANCED */ ?>
