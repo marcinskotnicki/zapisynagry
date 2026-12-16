@@ -158,6 +158,11 @@ function poll_resolve_candidate($poll, $cand, $reason = 'quota') {
             ]
         );
         $gameId = (int)db()->lastInsertId();
+        /* Whoever proposed the poll as a guest can still manage the game it
+         * became, from the same browser — the poll's stamp, not the stamp of
+         * whoever happened to cast the deciding vote. */
+        db_run('UPDATE games SET guest_device = ?, guest_ip = ? WHERE id = ?',
+               [$poll['guest_device'] ?? null, $poll['guest_ip'] ?? null, $gameId]);
 
         // 2) Assign voters in vote order; overflow past capacity -> reserve.
         $voters = db_all('SELECT * FROM poll_votes WHERE poll_game_id = ? ORDER BY id', [$cand['id']]);
@@ -166,14 +171,18 @@ function poll_resolve_candidate($poll, $cand, $reason = 'quota') {
         /* notify carries over too: a voter who said "no emails about this"
          * used to be opted back in the moment they became a player. */
         $stmt = db()->prepare(
-            'INSERT INTO players (game_id,name,email,notify,knows_rules,is_reserve,user_id) VALUES (?,?,?,?,?,?,?)'
+            'INSERT INTO players (game_id,name,email,notify,knows_rules,is_reserve,user_id,guest_device,guest_ip)
+             VALUES (?,?,?,?,?,?,?,?,?)'
         );
         $notifyEmails = [];                       // gather before the poll (and its votes) vanish
         foreach ($voters as $v) {
             if (!empty($v['email'])) $notifyEmails[] = $v['email'];   // for the conclusion email
             $isReserve = ($i >= $max) ? 1 : 0;    // first $max voters confirmed, rest reserve
             $i++;
-            $stmt->execute([$gameId, $v['name'], $v['email'], (int)($v['notify'] ?? 1), $v['knows_rules'], $isReserve, $v['user_id']]);
+            // Each vote's browser stamp too: a guest voter can resign from
+            // the game the way they could have cancelled the vote.
+            $stmt->execute([$gameId, $v['name'], $v['email'], (int)($v['notify'] ?? 1), $v['knows_rules'], $isReserve, $v['user_id'],
+                            $v['guest_device'] ?? null, $v['guest_ip'] ?? null]);
         }
         // (The proposer is mailed separately below, with why it ended.)
 
@@ -346,16 +355,17 @@ function poll_resolve_candidate($poll, $cand, $reason = 'quota') {
  * @return bool
  */
 function poll_optin_relevant($poll = null) {
-    require_once __DIR__ . '/verify.php';   // verify_noemail_admins_only()
+    require_once __DIR__ . '/verify.php';   // verify_noemail_mode()
     $method = opt('verification_method');
     if ($method === 'none')   return false;   // everyone may already
     if ($method === 'admins' || $method === 'registered') return true;   // strangers never may
     // An ownerless poll with no email has nothing to verify against: open to
-    // all, unless the admin locked such entries (noemail_edit_mode).
+    // all, unless the admin locked such entries (noemail_edit_mode) to admins
+    // or to the browser that made them — then strangers are blocked again.
     if ($poll !== null
         && ($poll['proposer_user_id'] === null || $poll['proposer_user_id'] === '')
         && verify_email_blank($poll['proposer_email'] ?? null)) {
-        return verify_noemail_admins_only();
+        return verify_noemail_mode() !== 'everyone';
     }
     return true;
 }
@@ -439,7 +449,7 @@ function poll_wait_allowed() {
 
 function poll_can_manage($poll) {
     require_once __DIR__ . '/verify.php';   // verify_decision()
-    if (verify_decision($poll['proposer_user_id'], $poll['proposer_email']) === 'allow') return true;
+    if (verify_decision($poll['proposer_user_id'], $poll['proposer_email'], $poll) === 'allow') return true;
     return !empty($_SESSION['poll_edit_ok'][(int)$poll['id']]);
 }
 
@@ -463,13 +473,84 @@ function poll_can_add_candidate($poll) {
     return (int)($poll['allow_others_add'] ?? 0) === 1 && can_add_games();
 }
 
+/**
+ * May visitors who are NOT logged in withdraw their own poll vote?
+ *
+ * Their vote has no account behind it, so it is found by the email address
+ * they gave when voting (cancel_vote.php) — a vote cast without one cannot be
+ * withdrawn this way. The admin's option, and then the site's verification
+ * method: under 'registered' and 'admins' guest entries are left to admins
+ * everywhere else on the site, so votes are too. Under 'email_code' the
+ * address also gets a one-time code; otherwise typing it is enough, as it is
+ * for 'email_match' on a game signup.
+ * @return bool
+ */
+function poll_guest_cancel_enabled() {
+    return opt_bool('guest_cancel_vote')
+        && !in_array(opt('verification_method'), ['registered', 'admins'], true);
+}
+
+/**
+ * May guests withdraw a vote cast WITHOUT an email, from the device it was
+ * cast on — and how is "the same device" told? (guest_cancel_vote_device)
+ * Off under 'registered' / 'admins' verification, like the email route.
+ * @return string  'off' | 'browser' | 'browser_ip'
+ */
+function poll_guest_cancel_device_mode() {
+    if (in_array(opt('verification_method'), ['registered', 'admins'], true)) return 'off';
+    $m = (string)opt('guest_cancel_vote_device');
+    return in_array($m, ['browser', 'browser_ip'], true) ? $m : 'off';
+}
+
+/**
+ * The email-less guest votes on this option that the current visitor cast
+ * (same browser, or same network under 'browser_ip'). [] when the setting is
+ * off or for logged-in visitors. Votes WITH an email are not included: those
+ * are found by their address (poll_guest_vote_by_email()).
+ * @return array  poll_votes rows
+ */
+function poll_guest_device_votes($pollGameId) {
+    $mode = poll_guest_cancel_device_mode();
+    if ($mode === 'off' || current_user()) return [];
+    $rows = db_all("SELECT * FROM poll_votes
+                     WHERE poll_game_id = ? AND user_id IS NULL
+                       AND (email IS NULL OR TRIM(email) = '')
+                       AND (guest_device IS NOT NULL OR guest_ip IS NOT NULL)
+                     ORDER BY id", [(int)$pollGameId]);
+    return array_values(array_filter($rows, function ($v) use ($mode) {
+        return guest_stamp_matches($v, $mode === 'browser_ip');
+    }));
+}
+
+/**
+ * The guest vote on this option that the given address cast, or null.
+ * The newest one if the same address somehow voted twice.
+ */
+function poll_guest_vote_by_email($pollGameId, $email) {
+    $email = trim((string)$email);
+    if ($email === '') return null;
+    return db_one('SELECT * FROM poll_votes
+                    WHERE poll_game_id = ? AND user_id IS NULL AND email = ? COLLATE NOCASE
+                    ORDER BY id DESC LIMIT 1', [(int)$pollGameId, $email]);
+}
+
 function poll_full($pollRow) {
     $uid = current_user()['id'] ?? null;
+    // Guests get a "cancel vote" link next to "vote" on options where there is
+    // a vote they could withdraw: one cast with an address (found by it), or
+    // one cast without, from this browser / network. Nowhere else — there it
+    // could only ever lead to "no vote found".
+    $guestCancel = $uid === null && poll_guest_cancel_enabled();
+    $guestDevice = $uid === null && poll_guest_cancel_device_mode() !== 'off';
     $cands = db_all('SELECT * FROM poll_games WHERE poll_id = ? ORDER BY id', [$pollRow['id']]);
     $showVoters = !empty($pollRow['show_results']);
     foreach ($cands as &$c) {
         $c['votes'] = poll_candidate_votes($c['id']);
         $c['voted'] = poll_user_voted($c['id'], $uid);
+        $c['guest_cancel'] = ($guestCancel && (int)db_val(
+            "SELECT COUNT(*) FROM poll_votes WHERE poll_game_id = ? AND user_id IS NULL
+                AND email IS NOT NULL AND TRIM(email) <> ''", [$c['id']]) > 0)
+            || ($guestDevice && poll_guest_device_votes($c['id']) !== []);
         /* Only fetched when the proposer asked for it — otherwise the names
          * would sit in the render data for a template to leak by accident, and
          * they are the one part of a poll that is nobody else's business by
@@ -897,6 +978,7 @@ function poll_restore_from_game(array $game, array $snap, array $overrides = [],
                 'poll_game_id' => (int)$winner['id'], 'poll_id' => $pollId,
                 'name' => $p['name'], 'email' => $p['email'], 'notify' => $p['notify'],
                 'knows_rules' => $p['knows_rules'], 'user_id' => $p['user_id'],
+                'guest_device' => $p['guest_device'] ?? null, 'guest_ip' => $p['guest_ip'] ?? null,
             ]);
             poll_restore_row('poll_votes', $vote);
         }
@@ -998,6 +1080,8 @@ function poll_row_from_game(array $pollRow, array $game) {
         'notify_owner' => $game['notify_owner'],
         'proposer_name' => $game['brings_name'], 'proposer_email' => $game['brings_email'],
         'proposer_user_id' => $game['brings_user_id'],
+        // The game's author stays the poll's author, browser included.
+        'guest_device' => $game['guest_device'] ?? null, 'guest_ip' => $game['guest_ip'] ?? null,
     ]);
 }
 

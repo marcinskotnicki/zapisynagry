@@ -38,7 +38,7 @@ $canVote = !$readonly && can_signup();
     $canEnd = !$readonly && verify_can_end_poll($poll);
     // Editing and deleting follow the usual button rule (owner / admin /
     // verified guest), unlike ending which is account-only.
-    $canEditPoll = !$readonly && verify_can_show_buttons($poll['proposer_user_id'], $poll['proposer_email'] ?? null);
+    $canEditPoll = !$readonly && verify_can_show_buttons($poll['proposer_user_id'], $poll['proposer_email'] ?? null, $poll);
     $canMsgAll   = !$readonly && messaging_allowed();
     $canAddCand  = !$readonly && poll_can_add_candidate($poll);
     ?>
@@ -175,6 +175,9 @@ $canVote = !$readonly && can_signup();
                         </form>
                     <?php else: // not voted -> link to the vote form ?>
                         <a class="btn btn-small btn-primary" href="vote.php?poll_game=<?= (int)$c['id'] ?>" rel="nofollow"><?= e(t('poll_vote')) ?></a>
+                        <?php if (!empty($c['guest_cancel'])): // a guest's vote, found by its email ?>
+                            <a class="btn btn-small poll-guest-cancel" href="cancel_vote.php?poll_game=<?= (int)$c['id'] ?>" rel="nofollow"><?= e(t('poll_cancel_vote')) ?></a>
+                        <?php endif; ?>
                     <?php endif; ?>
                 <?php endif; ?>
             </li>

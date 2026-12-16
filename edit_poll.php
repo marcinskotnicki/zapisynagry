@@ -36,11 +36,11 @@ $activeDay = (int)($day['day_index'] ?? 1);
 
 // Live event only, and the same button rule the poll card uses.
 if (!$event || (int)$event['is_archived'] === 1
-    || !verify_can_show_buttons($poll['proposer_user_id'], $poll['proposer_email'] ?? null)) {
+    || !verify_can_show_buttons($poll['proposer_user_id'], $poll['proposer_email'] ?? null, $poll)) {
     redirect(front_url($activeDay, (int)($day['event_id'] ?? 0)));
 }
 
-$decision = verify_decision($poll['proposer_user_id'], $poll['proposer_email']);
+$decision = verify_decision($poll['proposer_user_id'], $poll['proposer_email'], $poll);
 if ($decision === 'deny') { redirect(front_url($activeDay, (int)($day['event_id'] ?? 0))); }
 
 // Clicking edit is logged straight away, so an abandoned or failed attempt

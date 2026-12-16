@@ -35,11 +35,11 @@ $activeDay = (int)($day['day_index'] ?? 1);
 
 // Only active games on the live event are editable (also re-checks the button rule).
 if (!$event || (int)$event['is_archived'] === 1 || (int)$game['is_archived'] === 1
-    || !verify_can_show_buttons($game['added_by_user_id'], $game['brings_email'] ?? null)) {
+    || !verify_can_show_buttons($game['added_by_user_id'], $game['brings_email'] ?? null, $game)) {
     redirect(front_url($activeDay, (int)($day['event_id'] ?? 0)));
 }
 
-$decision = verify_decision($game['added_by_user_id'], $game['brings_email']);
+$decision = verify_decision($game['added_by_user_id'], $game['brings_email'], $game);
 if ($decision === 'deny') { redirect(front_url($activeDay, (int)($day['event_id'] ?? 0))); }
 
 // GET = the edit button was clicked: leave a trace right away, so even an

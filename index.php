@@ -91,6 +91,7 @@ if (home_event_list_enabled()
      * back to the site's default event, which is not the one being looked at. */
     $GLOBALS['footer_event'] = null;
     tpl_render('header', ['page_title' => t('app_name')]);
+    tpl_render('page_flash', ['flash' => flash_get(), 'flash_kind' => flash_kind()]);
     /* The admin's opinion polls, at the top or the bottom of the page — on this
      * landing list as well as on an event, since this is the front page too. */
     $spBack = 'index.php' . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '');
@@ -109,6 +110,7 @@ if (home_event_list_enabled()
 // No event at all yet -> the simple placeholder (prompt admin to create one).
 if (!$event) {
     tpl_render('header', ['page_title' => t('app_name')]);
+    tpl_render('page_flash', ['flash' => flash_get(), 'flash_kind' => flash_kind()]);
     /* Still the front page, so the admin's polls appear here too — a club
      * between events is exactly when "which date suits you?" gets asked. */
     $spHtml = tpl_capture('site_polls', ['back' => 'index.php']);
@@ -242,16 +244,24 @@ $timelineHtml = $timeline ? tpl_capture('timeline', ['timeline' => $timeline]) :
 // that already happened.
 $mailingHtml = '';
 if (!$readonly && mailing_enabled()) {
+    // Only its own result (subscribe.php tags it); anything else — a refused
+    // comment, a wrong captcha — stays for the top of the page (page_flash).
+    $mlFlash = $mlKind = null;
+    if (flash_ctx() === 'mailing') {
+        $mlFlash = flash_get();
+        $mlKind  = flash_kind();   // read after flash_get(), which clears the text
+    }
     $mailingHtml = tpl_capture('mailing_form', [
         'active_day' => $activeDay,
         'gdpr'       => mailing_gdpr_text(),
-        'flash'      => flash_get(),
-        'flash_kind' => flash_kind(),   // read after flash_get(), which clears the text
+        'flash'      => $mlFlash,
+        'flash_kind' => $mlKind,
         'csrf'       => csrf_field(),
     ]);
 }
 
 tpl_render('header', ['page_title' => $event['name']]);
+tpl_render('page_flash', ['flash' => flash_get(), 'flash_kind' => flash_kind()]);
 // Event switcher tabs: every ACTIVE event (not archived, not deleted), soonest
 // first — the same set and the same order as current_event() chooses from, so
 // the event the page landed on always has a tab. Only assembled when the

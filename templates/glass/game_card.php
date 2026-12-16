@@ -95,7 +95,7 @@
                 <?php if ($canMsg): ?>
                     <a class="msg-icon msg-icon-all" href="message.php?game=<?= (int)$g['id'] ?>" title="<?= e(t('msgbtn_game_all')) ?>" aria-label="<?= e(t('msgbtn_game_all')) ?>">&#9993;</a>
                 <?php endif; ?>
-                <?php if (!$readonly && verify_can_show_buttons($g['added_by_user_id'], $g['brings_email'] ?? null)): ?>
+                <?php if (!$readonly && verify_can_show_buttons($g['added_by_user_id'], $g['brings_email'] ?? null, $g)): ?>
                     <span class="sc-actions">
                         <a class="btn btn-small" href="edit_game.php?game=<?= (int)$g['id'] ?>" rel="nofollow"><?= e(t('edit')) ?></a>
                         <?php // A game a poll became, whose poll can still come back (see poll_reopen_check()). ?>
@@ -197,7 +197,7 @@
                                 <a class="msg-icon" href="message.php?player=<?= (int)$p['id'] ?>" title="<?= e(player_msg_title($p)) ?>" aria-label="<?= e(t('msgbtn_player')) ?>">&#9993;</a>
                             <?php endif; ?>
                             <?php // Last, so the auto-margin parks it at the chip's right edge. ?>
-                            <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null)): ?>
+                            <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null, $p)): ?>
                                 <?= player_edit_html($p) /* pen: same rule as the remove button */ ?>
                                 <a class="sc-slot-x" href="delete_player.php?player=<?= (int)$p['id'] ?>" title="<?= e(t('delete')) ?>" rel="nofollow">&times;</a>
                             <?php endif; ?>
@@ -222,7 +222,7 @@
                             <?php if ($canMsg && !empty($p['email'])): ?>
                                 <a class="msg-icon" href="message.php?player=<?= (int)$p['id'] ?>" title="<?= e(player_msg_title($p)) ?>" aria-label="<?= e(t('msgbtn_player')) ?>">&#9993;</a>
                             <?php endif; ?>
-                            <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null)): ?>
+                            <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null, $p)): ?>
                                 <?= player_edit_html($p) /* pen: same rule as the remove button */ ?>
                                 <a class="sc-slot-x" href="delete_player.php?player=<?= (int)$p['id'] ?>" title="<?= e(t('delete')) ?>" rel="nofollow">&times;</a>
                             <?php endif; ?>

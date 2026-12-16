@@ -7,9 +7,10 @@
  *  poll_check_resolve() turns it into a real game and the poll vanishes, and we
  *  redirect straight to the new game card.
  *
- *  The 'action' field is 'vote' (default) or 'cancel'. Cancelling is only
- *  offered to logged-in users, since we can only identify a vote to remove when
- *  it's tied to an account.
+ *  The 'action' field is 'vote' (default) or 'cancel'. Cancelling HERE is for
+ *  logged-in users, whose vote is found by their account. Guests withdraw a
+ *  vote on cancel_vote.php — by the email address they voted with, or, for a
+ *  vote cast without one, from the same browser / network.
  * ============================================================================= */
 require __DIR__ . '/inc/bootstrap.php';
 require __DIR__ . '/inc/captcha.php';
@@ -103,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
              // Whether this voter wants the emails about the poll.
              notify_flag_from_post($_POST)]
         );
+        guest_stamp_row('poll_votes', (int)db()->lastInsertId());   // "this browser cast it"
         notify_remember_choice(notify_flag_from_post($_POST));
         log_action('poll_vote', $form['name'] . ' -> ' . $cand['name']);
         // Remember the agreement so the next form starts ticked. Only after a

@@ -49,7 +49,7 @@ if ($livePoll) {
      * (?go=bgg, ?go=manual, a bookmarked ?club=) is a plain GET that anybody
      * could type. */
     require_once __DIR__ . '/inc/verify.php';
-    $ownerHere = verify_decision($livePoll['proposer_user_id'], $livePoll['proposer_email']) === 'allow'
+    $ownerHere = verify_decision($livePoll['proposer_user_id'], $livePoll['proposer_email'], $livePoll) === 'allow'
               || !empty($_SESSION['poll_edit_ok'][(int)$livePoll['id']]);
     $libraryOnly = !$ownerHere && poll_others_from_library($livePoll);
     if ($libraryOnly) {

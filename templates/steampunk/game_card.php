@@ -68,7 +68,7 @@
     ?>
     <article class="game-card" id="game-<?= (int)$g['id'] ?>">
         <div class="gc-info">
-            <?php if (!$readonly && verify_can_show_buttons($g['added_by_user_id'], $g['brings_email'] ?? null)): ?>
+            <?php if (!$readonly && verify_can_show_buttons($g['added_by_user_id'], $g['brings_email'] ?? null, $g)): ?>
                 <div class="gc-tabs">
                     <a class="gc-tab gc-tab-del" href="delete_game.php?game=<?= (int)$g['id'] ?>" rel="nofollow"><?= e(t('delete')) ?></a>
                     <a class="gc-tab" href="edit_game.php?game=<?= (int)$g['id'] ?>" rel="nofollow"><?= e(t('edit')) ?></a>
@@ -190,7 +190,7 @@
                             if ($signedBy !== ''): ?>
                             <span class="p-signedby"><?= e(t('player_signed_by', $signedBy)) ?></span>
                         <?php endif; ?>
-                        <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null)): ?>
+                        <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null, $p)): ?>
                             <?= player_edit_html($p) /* pen: same rule as the remove button */ ?>
                             <a class="gc-resign" href="delete_player.php?player=<?= (int)$p['id'] ?>" rel="nofollow"><?= e(t('delete')) ?></a>
                         <?php endif; ?>
@@ -224,7 +224,7 @@
                     <?php if ($canMsg && !empty($p['email'])): ?>
                         <a class="msg-icon" href="message.php?player=<?= (int)$p['id'] ?>" title="<?= e(player_msg_title($p)) ?>" aria-label="<?= e(t('msgbtn_player')) ?>">&#9993;</a>
                     <?php endif; ?>
-                    <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null)): ?>
+                    <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null, $p)): ?>
                         <?= player_edit_html($p) /* pen: same rule as the remove button */ ?>
                         <a class="gc-resign" href="delete_player.php?player=<?= (int)$p['id'] ?>" rel="nofollow"><?= e(t('delete')) ?></a>
                     <?php endif; ?>

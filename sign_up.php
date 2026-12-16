@@ -104,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 notify_flag_from_post($_POST),
             ]
         );
+        guest_stamp_row('players', (int)db()->lastInsertId());   // "this browser signed up"
         notify_remember_choice(notify_flag_from_post($_POST));
         /* The calendar links for a CONFIRMED seat only. A reserve is not playing
          * yet, and "add this to your calendar" would say otherwise — they get the

@@ -36,10 +36,10 @@ $back = front_url($activeDay, (int)($day['event_id'] ?? 0), '#game-') . $gameId;
 
 // Live event, a game that may still go back, and the edit button's rule.
 $reopen = (!$event || (int)$event['is_archived'] === 1) ? null : poll_reopen_check($game);
-if (!$reopen || !verify_can_show_buttons($game['added_by_user_id'], $game['brings_email'] ?? null)) {
+if (!$reopen || !verify_can_show_buttons($game['added_by_user_id'], $game['brings_email'] ?? null, $game)) {
     redirect($back);
 }
-$decision = verify_decision($game['added_by_user_id'], $game['brings_email']);
+$decision = verify_decision($game['added_by_user_id'], $game['brings_email'], $game);
 if ($decision === 'deny') { redirect($back); }
 
 /* ---- 1. The same check as editing the game ------------------------------- */

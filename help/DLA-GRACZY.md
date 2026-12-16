@@ -90,6 +90,10 @@ uprzejmością wobec osób z listy rezerwowej.
 
 Przy Twoim imieniu na liście jest przycisk **Wypisz się**. Kliknij go i już.
 
+Pomyliłeś/aś się w imieniu albo w odpowiedzi o zasadach? Jeśli klub na to
+pozwala, obok jest też mały **ołówek** — poprawisz nim imię, e-mail i
+znajomość zasad bez wypisywania się (i bez tracenia miejsca w kolejce).
+
 Jeśli byłeś/aś zalogowany(a), system od razu wie, że to Ty. Jeśli zapisywałeś/aś
 się jako gość, może poprosić o potwierdzenie — patrz
 [punkt 9](#9-po-co-podawać-e-mail).
@@ -173,6 +177,13 @@ w co. Od tego są **głosowania**.
 
 Możesz zagłosować na więcej niż jedną propozycję, jeśli pasuje Ci kilka.
 
+**Zmiana zdania?** Przy propozycji, na którą głosowałeś/aś, kliknij **Anuluj
+głos**. Jeśli głosowałeś/aś bez konta, strona poprosi o adres e-mail podany przy
+głosowaniu — po nim znajdzie Twój głos (czasem wyśle też na ten adres krótki
+kod). Głos oddany bez konta i bez e-maila zwykle możesz wycofać z tego samego
+telefonu albo komputera, z którego głosowałeś/aś — strona sama go rozpozna.
+Jeśli to niemożliwe, poproś osobę, która założyła głosowanie, np. w komentarzu.
+
 Jeśli osoba zakładająca głosowanie na to pozwoliła, każdy może dorzucić własną
 propozycję.
 
@@ -187,8 +198,8 @@ propozycję.
 Podanie adresu jest zwykle dobrowolne, ale daje dwie konkretne rzeczy.
 
 **Po pierwsze — możesz później poprawić swój wpis.** Bez konta i bez e-maila
-system nie ma jak sprawdzić, że dodana gra jest Twoja. Z e-mailem — ma:
-poprosi o podanie tego samego adresu albo wyśle na niego krótki kod.
+system nie ma jak sprawdzić, że dodana gra albo oddany głos są Twoje. Z e-mailem
+— ma: poprosi o podanie tego samego adresu albo wyśle na niego krótki kod.
 
 **Po drugie — dostajesz powiadomienia.** O tym w [punkcie 11](#11-powiadomienia-e-mail).
 
@@ -197,8 +208,9 @@ mogą wysłać Ci wiadomość przez stronę, ale nie zobaczą, na jaki adres pos
 
 > **Każdy klub ustawia to po swojemu.** W niektórych — na przykład na
 > spotkaniach w szkołach — gry i zapisy dodane bez e-maila może zmieniać albo
-> usuwać tylko organizator. Tak jest po to, żeby nikt nie mógł dla żartu
-> skasować cudzej gry.
+> usuwać tylko organizator. W innych można to zrobić tylko z tej samej
+> przeglądarki (czasem też z tej samej sieci Wi-Fi), z której wpis dodano. Tak
+> jest po to, żeby nikt nie mógł dla żartu skasować cudzej gry.
 
 ---
 

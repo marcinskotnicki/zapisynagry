@@ -47,10 +47,10 @@ if ($purge) {
 } else {
     // Live event + active game only, and re-check the button rule server-side.
     if (!$event || (int)$event['is_archived'] === 1
-        || !verify_can_show_buttons($game['added_by_user_id'], $game['brings_email'] ?? null)) {
+        || !verify_can_show_buttons($game['added_by_user_id'], $game['brings_email'] ?? null, $game)) {
         redirect(front_url($activeDay, (int)($day['event_id'] ?? 0)));
     }
-    $decision = verify_decision($game['added_by_user_id'], $game['brings_email']);
+    $decision = verify_decision($game['added_by_user_id'], $game['brings_email'], $game);
     if ($decision === 'deny') { redirect(front_url($activeDay, (int)($day['event_id'] ?? 0))); }
 }
 

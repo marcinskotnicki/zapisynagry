@@ -92,6 +92,13 @@ INSERT INTO options (key, value) VALUES
     ('poll_owner_remove_votes',      '1'),
     -- notify_vote_removed: email the voter when their vote is removed. OFF.
     ('notify_vote_removed',          '0'),
+    -- guest_cancel_vote: visitors who are not logged in may withdraw their own
+    -- poll vote by giving the email they voted with (cancel_vote.php). ON.
+    ('guest_cancel_vote',            '1'),
+    -- guest_cancel_vote_device: and a guest vote cast WITHOUT an email — may
+    -- it be withdrawn from the device it was cast on? 'off', 'browser' (the
+    -- same browser) or 'browser_ip' (the same browser or the same network).
+    ('guest_cancel_vote_device',     'browser'),
     -- site_polls_enabled: the admin's own opinion polls ("which day suits you
     --   best?"), shown on the front page. Nothing to do with the GAME polls —
     --   those decide what is played at a table; these just ask the club
@@ -457,6 +464,9 @@ inna'),                                -- game-language dropdown options, ONE PE
     -- a real visitor never fills it in, a naive bot often does. Independent
     -- of the two delays above; also ignored for logged-in users.
     ('antibot_honeypot',             '1'),
+    -- guest_comment_links: refuse comments containing a link or an email
+    --   address from visitors who are not logged in. OFF by default.
+    ('guest_comment_links',          '0'),
     ('timezone',                     'Europe/Warsaw'),
     ('overnight_grace_hours',        '1'),
     -- allow_start_outside_hours: 1 = a game/poll may start at any time (current
@@ -498,6 +508,11 @@ inna'),                                -- game-language dropdown options, ONE PE
     -- verify against). Entries with an email, or tied to an account, are not
     -- affected — they follow verification_method as before.
     --   'everyone' = anyone may (the original behaviour)
+    --   'browser'  = only from the browser that added it (a random id in a
+    --                cookie; the entry keeps its hash — guest_device)
+    --   'browser_ip' = the same browser OR the same network (IP address) —
+    --                so a phone on the home wifi works for an entry made on
+    --                the home computer
     --   'admins'   = only admins may (for e.g. primary-school events, where
     --                children have no email and might delete each other's games)
     -- Used only with the email methods; 'none', 'registered' and 'admins'
@@ -766,6 +781,8 @@ CREATE TABLE games (
     -- that was added directly.
     poll_snapshot    TEXT,
     created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+    guest_device TEXT,                            -- see players.guest_device
+    guest_ip     TEXT,
     FOREIGN KEY (table_id)         REFERENCES game_tables(id) ON DELETE CASCADE,
     FOREIGN KEY (event_id)         REFERENCES events(id)      ON DELETE CASCADE,
     FOREIGN KEY (day_id)           REFERENCES event_days(id)  ON DELETE CASCADE,
@@ -877,6 +894,13 @@ CREATE TABLE players (
     -- because the commonest case is a GUEST signing up a guest, where there is
     -- no account on either side to derive it from.
     signed_up_by TEXT,
+    -- Guest entries only (NULL for logged-in users): which browser — and,
+    -- when an admin setting asks for it, which network — added this, so the
+    -- same visitor can be recognised later without an email or an account
+    -- (noemail_edit_mode, guest_cancel_vote_device). Both are one-way hashes:
+    -- sha256 of a random id kept in the visitor's cookie, HMAC of the IP.
+    guest_device TEXT,
+    guest_ip     TEXT,
     created_at  TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (game_id) REFERENCES games(id) ON DELETE CASCADE,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
@@ -974,6 +998,8 @@ CREATE TABLE polls (
     wait_for_deadline INTEGER NOT NULL DEFAULT 0, -- 0/1; 1 = ignore the "a candidate hit its player count" trigger and run to the deadline, so every option keeps collecting votes. Only honoured when a deadline is actually set (see poll_check_resolve), or the poll could never end.
     deadline         TEXT,                       -- 'Y-m-d H:i:s' (server time); poll auto-resolves once passed; NULL = never
     created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+    guest_device TEXT,                            -- see players.guest_device
+    guest_ip     TEXT,
     FOREIGN KEY (table_id)         REFERENCES game_tables(id) ON DELETE CASCADE,
     FOREIGN KEY (event_id)         REFERENCES events(id)      ON DELETE CASCADE,
     FOREIGN KEY (day_id)           REFERENCES event_days(id)  ON DELETE CASCADE,
@@ -1111,6 +1137,8 @@ CREATE TABLE poll_votes (
     knows_rules  INTEGER,
     user_id      INTEGER,                         -- NULL if voted unregistered
     created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+    guest_device TEXT,                            -- see players.guest_device
+    guest_ip     TEXT,
     FOREIGN KEY (poll_game_id) REFERENCES poll_games(id) ON DELETE CASCADE,
     FOREIGN KEY (poll_id)      REFERENCES polls(id)      ON DELETE CASCADE,
     FOREIGN KEY (user_id)      REFERENCES users(id)      ON DELETE SET NULL

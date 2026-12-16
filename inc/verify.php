@@ -78,12 +78,43 @@ function verify_noemail_applies() {
     return in_array(opt('verification_method'), ['email_code', 'email_match'], true);
 }
 
+/** The values noemail_edit_mode may take. */
+function verify_noemail_modes() {
+    return ['everyone', 'browser', 'browser_ip', 'admins'];
+}
+
+/**
+ * Who may change guest entries without an email, in effect: 'everyone' when
+ * the dropdown does not apply (see above), else its value.
+ * @return string  'everyone' | 'browser' | 'browser_ip' | 'admins'
+ */
+function verify_noemail_mode() {
+    if (!verify_noemail_applies()) return 'everyone';
+    $m = (string)opt('noemail_edit_mode');
+    return in_array($m, verify_noemail_modes(), true) ? $m : 'everyone';
+}
+
 /**
  * Are guest entries without an email restricted to admins (effective value)?
  * @return bool
  */
 function verify_noemail_admins_only() {
-    return verify_noemail_applies() && opt('noemail_edit_mode') === 'admins';
+    return verify_noemail_mode() === 'admins';
+}
+
+/**
+ * May the current visitor change this email-less guest entry?
+ * 'everyone' → yes; 'admins' → no (admins never get here); 'browser' /
+ * 'browser_ip' → only the visitor who made it (guest_stamp_matches()).
+ * Without the row (an old caller) the device modes cannot tell, so: no.
+ * @param array|null $row  The entry, with its guest_device / guest_ip.
+ * @return bool
+ */
+function verify_noemail_allows($row = null) {
+    $m = verify_noemail_mode();
+    if ($m === 'everyone') return true;
+    if ($m === 'admins')   return false;
+    return guest_stamp_matches($row, $m === 'browser_ip');
 }
 
 /**
@@ -120,10 +151,13 @@ function verify_email_blank($email) {
  *
  * @param int|null          $ownerUserId
  * @param string|null|false $email
+ * @param array|null        $row   The entry itself — needed when email-less
+ *                                 guest entries are kept to the browser that
+ *                                 made them (noemail_edit_mode).
  * @return bool
  */
-function verify_can_show_buttons($ownerUserId, $email = false) {
-    return verify_decision($ownerUserId, $email === false ? '?' : $email) !== 'deny';
+function verify_can_show_buttons($ownerUserId, $email = false, $row = null) {
+    return verify_decision($ownerUserId, $email === false ? '?' : $email, $row) !== 'deny';
 }
 
 /**
@@ -138,14 +172,16 @@ function verify_can_show_buttons($ownerUserId, $email = false) {
  *        'none'       -> allowed to anyone (whatever the email);
  *        'registered' -> denied: it is nobody's own, so it is left to admins;
  *        email methods: with NO email there's nothing to verify against, so
- *          noemail_edit_mode decides ('everyone' allows, 'admins' denies);
+ *          noemail_edit_mode decides ('everyone' allows, 'admins' denies,
+ *          'browser' / 'browser_ip' allow only the visitor who made it);
  *          with an email, the method's challenge.
  *
  * @param int|null    $ownerUserId
  * @param string|null $email
+ * @param array|null  $row  The entry (for its guest_device / guest_ip).
  * @return string  'allow' | 'deny' | 'email_code' | 'email_match'
  */
-function verify_decision($ownerUserId, $email) {
+function verify_decision($ownerUserId, $email, $row = null) {
     if (is_admin()) return 'allow';
 
     $method = opt('verification_method');
@@ -160,7 +196,7 @@ function verify_decision($ownerUserId, $email) {
     // Unregistered-added content: governed by the admin's verification method.
     if ($method === 'none')          return 'allow';
     if ($method === 'registered')    return 'deny';    // only your OWN entries
-    if (verify_email_blank($email))  return verify_noemail_admins_only() ? 'deny' : 'allow';
+    if (verify_email_blank($email))  return verify_noemail_allows($row) ? 'allow' : 'deny';
     if ($method === 'email_code')    return 'email_code';
     if ($method === 'email_match')   return 'email_match';
     return 'allow';   // unknown/blank method -> permissive default

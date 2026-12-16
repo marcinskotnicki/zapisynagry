@@ -51,10 +51,22 @@ function redirect($url) {
  *
  * @param string $msg   Already-translated, human-readable text.
  * @param string $kind  'ok' | 'error' | 'warn'.
+ * @param string $ctx   Where on the page it belongs, when that is not the top:
+ *                      'mailing' = the newsletter box at the bottom of the front
+ *                      page, which shows its own result next to its form.
+ *                      Anything else on the front page (a refused comment, a
+ *                      wrong captcha) is shown at the top of the page, where the
+ *                      visitor lands after the redirect.
  */
-function flash_set($msg, $kind = 'ok') {
+function flash_set($msg, $kind = 'ok', $ctx = '') {
     $_SESSION['flash'] = $msg;
     $_SESSION['flash_kind'] = in_array($kind, ['ok', 'error', 'warn'], true) ? $kind : 'ok';
+    $_SESSION['flash_ctx'] = (string)$ctx;
+}
+
+/** Where the pending flash belongs ('' = the top of the page). Does not clear it. */
+function flash_ctx() {
+    return isset($_SESSION['flash']) ? (string)($_SESSION['flash_ctx'] ?? '') : '';
 }
 
 /**
@@ -64,7 +76,7 @@ function flash_set($msg, $kind = 'ok') {
  */
 function flash_get() {
     $m = $_SESSION['flash'] ?? null;
-    unset($_SESSION['flash']);
+    unset($_SESSION['flash'], $_SESSION['flash_ctx']);
     return $m;
 }
 
@@ -223,6 +235,131 @@ function site_base_url() {
 
 /** Cookie name holding the guest's last-used name/email pair (JSON). */
 const GUEST_ID_COOKIE = 'guest_id';
+
+/* ---------------------------------------------------------------------------
+ * "The same visitor" without an account or an email
+ *
+ * A guest entry without an email has nothing to check a later visitor
+ * against. Two admin settings may let its author back in anyway:
+ *   noemail_edit_mode         — games, sign-ups, polls ('browser' / 'browser_ip')
+ *   guest_cancel_vote_device  — poll votes          ('browser' / 'browser_ip')
+ *
+ * BROWSER: the first time a guest adds anything, their browser gets a random
+ * id in an HttpOnly cookie; the entry stores only sha256 of it (guest_device).
+ * Unlike the name/email cookie above this IS a secret — it never appears on
+ * any page, so nobody else can present it — and the database holding only
+ * its hash means a leaked copy cannot be turned back into a cookie.
+ *
+ * NETWORK: the entry also stores an HMAC of the visitor's IP (guest_ip), keyed
+ * with the install's secret, so a phone on the same home wifi as the computer
+ * that made the entry counts too. Only stored while a setting actually uses
+ * it — no reason to keep anyone's network otherwise. Weaker by nature: every
+ * device behind one router shares it, a club's own wifi included.
+ *
+ * Logged-in visitors get neither: their entries are theirs by account.
+ * --------------------------------------------------------------------------- */
+
+/** Cookie name holding this browser's random id (HttpOnly; see above). */
+const GUEST_DEVICE_COOKIE = 'guest_device';
+
+/**
+ * This browser's random id, or '' when it has none. With $create, one is made
+ * (and sent) when missing.
+ * @return string
+ */
+function guest_device_id($create = false) {
+    $id = (string)($_COOKIE[GUEST_DEVICE_COOKIE] ?? '');
+    if (preg_match('/^[a-f0-9]{32,64}$/', $id)) return $id;
+    if (!$create) return '';
+    $id = bin2hex(random_bytes(20));
+    $_COOKIE[GUEST_DEVICE_COOKIE] = $id;       // visible to the rest of this request
+    @setcookie(GUEST_DEVICE_COOKIE, $id, [
+        'expires'  => time() + 400 * 86400,    // browsers cap cookies at ~400 days
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
+    ]);
+    return $id;
+}
+
+/** sha256 of this browser's id, or null when it has none. */
+function guest_device_hash() {
+    $id = guest_device_id();
+    return $id === '' ? null : hash('sha256', $id);
+}
+
+/** Keyed hash of the visitor's IP address, or null when unknown. */
+function guest_ip_hash() {
+    $ip = client_ip();
+    if ($ip === '') return null;
+    $key = defined('APP_SECRET') ? APP_SECRET : 'zapisynagry';
+    return hash_hmac('sha256', $ip, $key);
+}
+
+/** Does any admin setting recognise guests by their network? */
+function guest_ip_in_use() {
+    return opt('noemail_edit_mode') === 'browser_ip' || opt('guest_cancel_vote_device') === 'browser_ip';
+}
+
+/**
+ * Once no setting recognises guests by network any more, the stored network
+ * hashes serve nothing: forget them. Called after settings are saved or
+ * imported. Switching it back on later starts from new entries only.
+ * @return void
+ */
+function guest_ip_forget_if_unused() {
+    if (guest_ip_in_use()) return;
+    foreach (['games', 'players', 'polls', 'poll_votes'] as $t) {
+        db_run('UPDATE ' . $t . ' SET guest_ip = NULL WHERE guest_ip IS NOT NULL');
+    }
+}
+
+/**
+ * The two columns to write on a new guest entry:
+ * ['guest_device' => ..., 'guest_ip' => ...], both null for logged-in users.
+ * Makes the browser id if this is the visitor's first entry.
+ * @return array
+ */
+function guest_stamp() {
+    if (is_logged_in()) return ['guest_device' => null, 'guest_ip' => null];
+    guest_device_id(true);
+    return [
+        'guest_device' => guest_device_hash(),
+        'guest_ip'     => guest_ip_in_use() ? guest_ip_hash() : null,
+    ];
+}
+
+/**
+ * Stamp a just-inserted guest entry with guest_stamp(). No-op for logged-in
+ * visitors. $table is one of the four tables that carry the columns.
+ * @return void
+ */
+function guest_stamp_row($table, $id) {
+    if (!in_array($table, ['games', 'players', 'polls', 'poll_votes'], true) || (int)$id <= 0) return;
+    $s = guest_stamp();
+    if ($s['guest_device'] === null && $s['guest_ip'] === null) return;
+    db_run('UPDATE ' . $table . ' SET guest_device = ?, guest_ip = ? WHERE id = ?',
+           [$s['guest_device'], $s['guest_ip'], (int)$id]);
+}
+
+/**
+ * Was this entry made by the current visitor — from this browser, or (with
+ * $allowIp) from this network? Never true for a row without a stamp.
+ * @param array $row      Any row with guest_device / guest_ip columns.
+ * @param bool  $allowIp
+ * @return bool
+ */
+function guest_stamp_matches($row, $allowIp = false) {
+    if (!is_array($row)) return false;
+    $dev = guest_device_hash();
+    if ($dev !== null && !empty($row['guest_device']) && hash_equals((string)$row['guest_device'], $dev)) return true;
+    if ($allowIp) {
+        $ip = guest_ip_hash();
+        if ($ip !== null && !empty($row['guest_ip']) && hash_equals((string)$row['guest_ip'], $ip)) return true;
+    }
+    return false;
+}
 
 /**
  * Remember a guest's name/email for next time. No-op for logged-in users (they
@@ -543,7 +680,7 @@ function player_msg_title($p) {
 function player_edit_html($p) {
     if (!opt_bool('allow_player_edit')) return '';
     if (!function_exists('verify_can_show_buttons')
-        || !verify_can_show_buttons($p['user_id'] ?? null, $p['email'] ?? null)) return '';
+        || !verify_can_show_buttons($p['user_id'] ?? null, $p['email'] ?? null, $p)) return '';
     $label = e(t('editplayer_btn'));
     return '<a class="player-edit" href="edit_player.php?player=' . (int)$p['id'] . '" title="' . $label
          . '" aria-label="' . $label . '" rel="nofollow">&#9998;</a>';
@@ -1106,6 +1243,35 @@ function game_can_reopen_poll($g) {
     if (empty($g['poll_snapshot']) || !opt_bool('allow_poll_reopen')) return false;
     require_once __DIR__ . '/polls.php';
     return poll_reopen_check($g, isset($g['players']) && is_array($g['players']) ? count($g['players']) : null) !== null;
+}
+
+/**
+ * Does $text contain a link or an email address? For the option that keeps
+ * them out of comments by visitors who are not logged in (guest_comment_links,
+ * off by default) — comment spam carries one or the other, usually both.
+ *
+ * Catches: addresses (a@b.pl), links with a scheme or www., and bare domains
+ * ending in a common top-level domain ("sklep.pl", "example.com") — including
+ * the half-hidden kind ("gmail . com", "kontakt [at] firma.pl" still leaves
+ * "firma.pl"). Not clever on purpose: a real guest who is caught is told why,
+ * and can still write the same thing once logged in.
+ *
+ * @param string $text
+ * @return bool
+ */
+function text_has_link_or_email($text) {
+    $t = (string)$text;
+    if (preg_match('/[^\s@<>()]+@[^\s@<>()]+\.[a-z]{2,}/iu', $t)) return true;            // an address
+    if (preg_match('#\b(?:https?://|ftp://|www\.)\S#i', $t)) return true;                    // a link
+    /* A bare domain: name(.name).tld. The ending must be LOWERCASE — domains
+     * are written that way, while a word after a full stop someone forgot the
+     * space after is capitalised: "Super gra.Co myślicie?", "Fajnie.To jest"
+     * end in .co / .to but are sentences. */
+    $tlds = 'com|net|org|pl|eu|info|io|biz|ru|ua|de|uk|co|me|us|xyz|top|online|site|shop|store|app|link|click|live|pro|cc|tk|ly|gg|tv|to';
+    if (preg_match('/\b[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9-]+)*\.(?:' . $tlds . ')\b(?![.\w])/u', $t)) return true;
+    /* Spaced out to dodge a filter ("gmail . com", "firma .pl"): only the
+     * common endings, since " . to" or " . me" is ordinary text. */
+    return (bool)preg_match('/\b[A-Za-z0-9][A-Za-z0-9-]*(?:\s\.\s?|\s?\.\s)(?:com|net|org|pl|eu|info|ru)\b/u', $t);
 }
 
 /**

@@ -179,6 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]
                 );
                 $pollId = (int)db()->lastInsertId();
+                guest_stamp_row('polls', $pollId);                   // "this browser proposed it"
 
                 // Insert each candidate; collect their new ids for self-voting.
                 $cg = db()->prepare(
@@ -217,6 +218,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $draft['email'] !== '' ? $draft['email'] : null,
                             null, $u['id'] ?? null,
                         ]);
+                        guest_stamp_row('poll_votes', (int)db()->lastInsertId());
                     }
                 }
                 db()->commit();

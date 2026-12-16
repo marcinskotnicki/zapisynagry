@@ -43,6 +43,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name    = trim($_POST['name'] ?? '') ?: ($u['display_name'] ?? '');
     $comment = trim($_POST['comment'] ?? '');
 
+    /* No links or addresses from visitors who are not logged in, when the club
+     * asks for it (guest_comment_links) — that is what the spam carries. The
+     * name is checked too: a bot puts the address wherever there is room.
+     * Told why (a real guest should know), and logged, so the admin can see
+     * the filter at work. */
+    if (!$u && opt_bool('guest_comment_links')
+        && (text_has_link_or_email($comment) || text_has_link_or_email($name))) {
+        log_action('comment_blocked', mb_substr($name . ': ' . $comment, 0, 200));
+        flash_set(t('error_comment_links'), 'error');
+        redirect(front_url($activeDay, (int)($day['event_id'] ?? 0)));
+    }
+
     // Silently ignore empty submissions (no error page for a blank comment).
     // Junk (nothing but punctuation) and oversized text are dropped the same
     // way: this endpoint redirects rather than rendering, so there's nowhere to

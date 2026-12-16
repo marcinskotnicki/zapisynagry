@@ -36,10 +36,10 @@ $back = $game ? front_url($activeDay, (int)($day['event_id'] ?? 0), '#game-') . 
 // The feature itself, a live event, and the same button rule the card uses.
 if (!opt_bool('allow_player_edit') || !$game || !$event
     || (int)$event['is_archived'] === 1 || (int)($game['is_archived'] ?? 0) === 1
-    || !verify_can_show_buttons($player['user_id'], $player['email'] ?? null)) {
+    || !verify_can_show_buttons($player['user_id'], $player['email'] ?? null, $player)) {
     redirect($back);
 }
-$decision = verify_decision($player['user_id'], $player['email']);
+$decision = verify_decision($player['user_id'], $player['email'], $player);
 if ($decision === 'deny') { redirect($back); }
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {

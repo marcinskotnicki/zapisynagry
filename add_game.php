@@ -181,6 +181,7 @@ if ($mode === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]
             );
             $gameId = (int)db()->lastInsertId();
+            guest_stamp_row('games', $gameId);                       // "this browser added it"
             notify_remember_choice(notify_flag_from_post($_POST));
             /* The calendar links, to whoever is bringing it — when the club has
              * that switched on and they left an address. The helper checks both
@@ -197,6 +198,7 @@ if ($mode === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                      $form['brings_email'] !== '' ? $form['brings_email'] : null,
                      null, $uid]
                 );
+                guest_stamp_row('players', (int)db()->lastInsertId());
             }
             db()->commit();
         } catch (Throwable $ex) {

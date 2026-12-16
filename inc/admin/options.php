@@ -50,7 +50,7 @@ $OPTION_VALUES = [
     'poll_default_deadline_hours', 'poll_game_length_mode', 'login_days',
     'default_event_name', 'default_start_time', 'default_end_time',
     'default_language', 'default_template', 'registration_mode',
-    'verification_method', 'noemail_edit_mode', 'table_names_mode', 'require_email', 'header_button_style',
+    'verification_method', 'noemail_edit_mode', 'guest_cancel_vote_device', 'table_names_mode', 'require_email', 'header_button_style',
     'timezone',            // the venue's clock; validated below
     'email_subject_prefix',// 'venue' | 'event'; validated below
     'mailing_gdpr_text',   // '' means "don't ask for consent at all"
@@ -119,11 +119,11 @@ unset($__oLang);
 
 $OPTION_TOGGLES = [
     'allow_unregistered_add_games', 'allow_unregistered_signup',
-    'group_deleted_games', 'allow_polls', 'allow_poll_wait', 'allow_poll_reopen', 'poll_owner_remove_votes', 'notify_vote_removed', 'site_polls_enabled', 'allow_discussions',
+    'group_deleted_games', 'allow_polls', 'allow_poll_wait', 'allow_poll_reopen', 'poll_owner_remove_votes', 'notify_vote_removed', 'guest_cancel_vote', 'site_polls_enabled', 'allow_discussions',
     'use_captcha', 'allow_messaging', 'allow_guest_messaging', 'allow_custom_game_links', 'allow_manual_links',
     'allow_player_edit', 'admin_show_player_emails',
     'allow_user_template', 'allow_guest_template', 'allow_user_language', 'allow_guest_language',
-    'allow_start_outside_hours', 'mailing_list', 'antibot_honeypot',
+    'allow_start_outside_hours', 'mailing_list', 'antibot_honeypot', 'guest_comment_links',
     // show_venue_name is NOT here any more: the header_brand dropdown replaced
     // it, and leaving it in the toggle list would have every save rewrite it to
     // 0 (an absent checkbox reads as off), destroying the legacy value that
@@ -251,6 +251,7 @@ function options_import_data($data) {
             $skipped++;
         }
     }
+    guest_ip_forget_if_unused();
     return ['applied' => $applied, 'skipped' => $skipped, 'error' => null];
 }
 
@@ -373,7 +374,11 @@ function option_sanitize($key, $val) {
             break;
         case 'noemail_edit_mode':
             // Who may edit/delete guest entries left without an email.
-            if (!in_array($val, ['everyone', 'admins'], true)) return null;
+            if (!in_array($val, ['everyone', 'browser', 'browser_ip', 'admins'], true)) return null;
+            break;
+        case 'guest_cancel_vote_device':
+            // Withdrawing an email-less guest vote from the device it came from.
+            if (!in_array($val, ['off', 'browser', 'browser_ip'], true)) return null;
             break;
         case 'table_names_mode':
             // Whitelist of the table-name permission modes.
@@ -563,6 +568,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'
     foreach ($OPTION_TOGGLES as $key) {
         opt_set($key, isset($_POST[$key]) ? '1' : '0');
     }
+    guest_ip_forget_if_unused();   // no "or network" setting left: drop the stored hashes
     log_action('options_save', 'Admin updated options');
     $flash = t('saved_ok');
 }

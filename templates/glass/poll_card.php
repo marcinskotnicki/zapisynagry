@@ -22,7 +22,7 @@
 // edit and delete but not force a resolve), which is easy to get subtly wrong.
 $uid = current_user()['id'] ?? 0;
 $canEnd = !$readonly && verify_can_end_poll($poll);
-$canEditPoll = !$readonly && verify_can_show_buttons($poll['proposer_user_id'], $poll['proposer_email'] ?? null);
+$canEditPoll = !$readonly && verify_can_show_buttons($poll['proposer_user_id'], $poll['proposer_email'] ?? null, $poll);
 $canMsgAll   = !$readonly && messaging_allowed();
 $canAddCand  = !$readonly && poll_can_add_candidate($poll);
 // THE COLOUR KEY comes from the table NUMBER, not its row id. Two reasons:
@@ -159,6 +159,9 @@ $canAddCand  = !$readonly && poll_can_add_candidate($poll);
                             </form>
                         <?php else: ?>
                             <a class="btn btn-small btn-primary" href="vote.php?poll_game=<?= (int)$c['id'] ?>" rel="nofollow"><?= e(t('poll_vote')) ?></a>
+                            <?php if (!empty($c['guest_cancel'])): // a guest's vote, found by its email ?>
+                                <a class="btn btn-small poll-guest-cancel" href="cancel_vote.php?poll_game=<?= (int)$c['id'] ?>" rel="nofollow"><?= e(t('poll_cancel_vote')) ?></a>
+                            <?php endif; ?>
                         <?php endif; ?>
                     <?php endif; ?>
                 </li>

@@ -44,6 +44,15 @@
         <?php if (opt_msg('msg_email_field') !== ''): ?>
             <p class="field-note"><?= e(opt_msg('msg_email_field')) ?></p>
         <?php endif; ?>
+        <?php // Guests: the address is also how they can take the vote back later. ?>
+        <?php if (!current_user()):
+            $cnEmail  = poll_guest_cancel_enabled();
+            $cnDevice = poll_guest_cancel_device_mode() !== 'off';
+            $cnKey = $cnEmail && $cnDevice ? 'vote_both_cancel_note'
+                   : ($cnEmail ? 'vote_email_cancel_note' : ($cnDevice ? 'vote_device_cancel_note' : ''));
+            if ($cnKey !== ''): ?>
+                <p class="field-note vote-cancel-hint"><?= e(t($cnKey)) ?></p>
+        <?php endif; endif; ?>
         <?php /* "Email me about this" — rendered only where the club leaves the
                  choice to people; the partial decides. Placed right under the
                  address it applies to, since it means nothing without one. */ ?>

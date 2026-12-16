@@ -157,6 +157,20 @@ $groupEnd = function () { echo '</div></details>'; };
         <p class="field-note"><?= e(t('opt_poll_owner_remove_votes_note')) ?></p>
         <?php $toggle('notify_vote_removed');       // tell the voter when their vote is removed ?>
         <p class="field-note"><?= e(t('opt_notify_vote_removed_note')) ?></p>
+        <?php $toggle('guest_cancel_vote');         // guests withdraw their vote by its email ?>
+        <p class="field-note"><?= e(t('opt_guest_cancel_vote_note')) ?></p>
+        <?php // ...and one cast without an email, from the device it came from. ?>
+        <div class="field">
+            <label for="guest_cancel_vote_device"><?= e(t('opt_guest_cancel_vote_device')) ?></label>
+            <select id="guest_cancel_vote_device" name="guest_cancel_vote_device">
+                <?php foreach (['off', 'browser', 'browser_ip'] as $m): ?>
+                    <option value="<?= e($m) ?>"<?= (opt('guest_cancel_vote_device') ?: 'off') === $m ? ' selected' : '' ?>>
+                        <?= e(t('opt_guest_cancel_vote_device_' . $m)) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <p class="field-note"><?= e(t('opt_guest_cancel_vote_device_note')) ?></p>
+        </div>
 
         <?php /* The admin's OWN opinion polls — a separate thing from the game
                  polls above, which belong to an event and become a game. These
@@ -226,7 +240,7 @@ $groupEnd = function () { echo '</div></details>'; };
         <div class="field">
             <label for="noemail_edit_mode"><?= e(t('opt_noemail_edit_mode')) ?></label>
             <select id="noemail_edit_mode" name="noemail_edit_mode">
-                <?php foreach (['everyone', 'admins'] as $m): ?>
+                <?php foreach (['everyone', 'browser', 'browser_ip', 'admins'] as $m): ?>
                     <option value="<?= e($m) ?>"<?= (opt('noemail_edit_mode') ?: 'everyone') === $m ? ' selected' : '' ?>>
                         <?= e(t('opt_noemail_edit_' . $m)) ?>
                     </option>
@@ -947,6 +961,14 @@ $groupEnd = function () { echo '</div></details>'; };
                 <?= e(t('opt_antibot_honeypot')) ?>
             </label>
             <p class="field-note"><?= e(t('opt_antibot_honeypot_note')) ?></p>
+        </div>
+        <?php // No links or email addresses in guests' comments — what comment spam carries. ?>
+        <div class="field field-check">
+            <label>
+                <input type="checkbox" name="guest_comment_links" value="1" <?= opt_bool('guest_comment_links') ? 'checked' : '' ?>>
+                <?= e(t('opt_guest_comment_links')) ?>
+            </label>
+            <p class="field-note"><?= e(t('opt_guest_comment_links_note')) ?></p>
         </div>
     <?php $groupEnd(); ?>
 

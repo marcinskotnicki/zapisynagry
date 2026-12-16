@@ -41,12 +41,12 @@ if (!$game || !$event || (int)$event['is_archived'] === 1) {
 
 // Buttons shouldn't have been shown if this is true, but enforce server-side
 // (never trust that the UI hid the link).
-if (!verify_can_show_buttons($player['user_id'], $player['email'] ?? null)) {
+if (!verify_can_show_buttons($player['user_id'], $player['email'] ?? null, $player)) {
     redirect(front_url($activeDay, (int)($day['event_id'] ?? 0)));
 }
 
 // What (if anything) must the actor prove? 'deny' shouldn't reach the form.
-$decision = verify_decision($player['user_id'], $player['email']);
+$decision = verify_decision($player['user_id'], $player['email'], $player);
 if ($decision === 'deny') {
     redirect(front_url($activeDay, (int)($day['event_id'] ?? 0)));
 }

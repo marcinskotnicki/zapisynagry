@@ -43,7 +43,7 @@
 <?php else: ?>
     <?php
     $bucket     = weight_bucket($g['weight']);
-    $canButtons = !$readonly && verify_can_show_buttons($g['added_by_user_id'], $g['brings_email'] ?? null);
+    $canButtons = !$readonly && verify_can_show_buttons($g['added_by_user_id'], $g['brings_email'] ?? null, $g);
     // Split once: the manifest needs the confirmed count to number its slots and
     // know how many are open, and the signup label needs it to know whether it
     // is offering a seat or a place on standby.
@@ -129,7 +129,7 @@
                             <?php if (!$readonly && messaging_allowed() && !empty($p['email'])): ?>
                                 <a class="msg-icon" href="message.php?player=<?= (int)$p['id'] ?>" title="<?= e(player_msg_title($p)) ?>" aria-label="<?= e(t('msgbtn_player')) ?>">&#9993;</a>
                             <?php endif; ?>
-                            <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null)): ?>
+                            <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null, $p)): ?>
                                 <?= player_edit_html($p) /* pen: same rule as the remove button */ ?>
                                 <a class="player-del" href="delete_player.php?player=<?= (int)$p['id'] ?>" title="<?= e(t('delete')) ?>" rel="nofollow">&times;</a>
                             <?php endif; ?>
@@ -160,7 +160,7 @@
                                 <?php if (!$readonly && messaging_allowed() && !empty($p['email'])): ?>
                                     <a class="msg-icon" href="message.php?player=<?= (int)$p['id'] ?>" title="<?= e(player_msg_title($p)) ?>" aria-label="<?= e(t('msgbtn_player')) ?>">&#9993;</a>
                                 <?php endif; ?>
-                                <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null)): ?>
+                                <?php if (!$readonly && verify_can_show_buttons($p['user_id'], $p['email'] ?? null, $p)): ?>
                                     <?= player_edit_html($p) /* pen: same rule as the remove button */ ?>
                                     <a class="player-del" href="delete_player.php?player=<?= (int)$p['id'] ?>" title="<?= e(t('delete')) ?>" rel="nofollow">&times;</a>
                                 <?php endif; ?>

@@ -92,6 +92,10 @@ on the reserve list.
 There is a **Resign** button next to your name on the list. Click it and you are
 out.
 
+Made a typo in your name, or in your answer about the rules? If your club allows
+it, there is also a small **pen** next to it — use it to correct your name,
+email and rules knowledge without resigning (and without losing your place).
+
 If you were logged in, the site already knows it is you. If you signed up as a
 guest, it may ask you to confirm — see
 [section 9](#9-why-give-an-email-address).
@@ -176,6 +180,14 @@ not what. That is what **polls** are for.
 
 You can vote for more than one suggestion if several would suit you.
 
+**Changed your mind?** Click **Cancel vote** next to the suggestion you voted
+for. If you voted without an account, the page asks for the email address you
+gave when voting — that is how it finds your vote (sometimes it also sends a
+short code to that address). A vote cast with neither an account nor an email
+can usually be withdrawn from the same phone or computer you voted on — the
+site recognises it. If that is not possible, ask the person who created the
+poll, e.g. in a comment.
+
 If the person who created the poll allowed it, anyone can add a suggestion of
 their own.
 
@@ -190,8 +202,9 @@ their own.
 Giving an address is usually optional, but it buys you two specific things.
 
 **First — you can change your entry later.** Without an account and without an
-email address, the site has no way to tell that a game was added by you. With an
-address it has: it will ask for that same address, or send a short code to it.
+email address, the site has no way to tell that a game was added — or a vote
+cast — by you. With an address it has: it will ask for that same address, or
+send a short code to it.
 
 **Second — you get notifications.** See
 [section 11](#11-email-notifications).
@@ -202,8 +215,9 @@ went.
 
 > **Every club sets this up its own way.** In some — at school events, for
 > example — games and sign-ups added without an email can only be changed or
-> deleted by the organiser. That is so nobody can delete somebody else's game
-> as a joke.
+> deleted by the organiser. In others, only from the same browser (sometimes
+> also the same wifi) they were added from. That is so nobody can delete
+> somebody else's game as a joke.
 
 ---
 

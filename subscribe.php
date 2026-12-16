@@ -59,28 +59,28 @@ $consent = mailing_gdpr_text();
 $day     = (int)($_POST['day'] ?? 1);
 
 if (!email_valid($email)) {
-    flash_set(t('ml_err_email'));
+    flash_set(t('ml_err_email'), 'ok', 'mailing');
 } elseif ($consent !== '' && empty($_POST['ml_consent'])) {
     // Only demanded when the admin actually configured wording to consent to.
-    flash_set(t('ml_err_consent'));
+    flash_set(t('ml_err_consent'), 'ok', 'mailing');
 } elseif (captcha_required('mailing') && !captcha_verify('mailing')) {
-    flash_set(t('error_captcha'), 'error');
+    flash_set(t('error_captcha'), 'error', 'mailing');
 } else {
     // The consent text is snapshotted with the row, so a later edit to the
     // admin's wording can't rewrite what this person agreed to.
     $sub = mailing_subscribe((int)$event['id'], $email, $consent);
     if ($sub === null) {
-        flash_set(t('ml_err_email'));
+        flash_set(t('ml_err_email'), 'ok', 'mailing');
     } elseif (!empty($sub['confirm_token'])) {
         /* Awaiting confirmation: send the link and say so. The address gets
          * nothing else until it is confirmed — see MAILING_CONFIRMED. */
         $link = rtrim(site_base_url(), '/') . '/subscribe.php?confirm=' . rawurlencode($sub['confirm_token']);
         send_mail($email, t('ml_confirm_subject'), t('ml_confirm_body', $link));
         log_action('mailing_subscribe', 'Event #' . (int)$event['id'] . ' (awaiting confirmation)');
-        flash_set(t('ml_confirm_sent'));
+        flash_set(t('ml_confirm_sent'), 'ok', 'mailing');
     } else {
         log_action('mailing_subscribe', 'Event #' . (int)$event['id']);
-        flash_set(t('ml_subscribed'));
+        flash_set(t('ml_subscribed'), 'ok', 'mailing');
     }
 }
 
