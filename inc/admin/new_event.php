@@ -205,7 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // purpose so they can still be edited and signed up for. With
                 // the feature on, archiving becomes a manual (or time-based)
                 // decision made from the Archive tab instead.
-                if (!public_archives_enabled()) {
+                if (!multi_events_enabled()) {
                     db_run('UPDATE events SET is_archived = 1, archived_at = ? WHERE is_archived = 0', [$now]);
                 }
 

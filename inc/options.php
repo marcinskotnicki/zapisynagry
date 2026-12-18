@@ -69,6 +69,12 @@ function custom_msg_keys() {
         'msg_adding_poll',
         'msg_voting',
         'msg_email_field',
+        // The privacy notes under name and email fields (privacy_note()). Unlike
+        // the rest, empty does NOT mean "nothing": it means the built-in
+        // wording (custom_msg_builtin()); the notes are switched off with the
+        // privacy_field_notes option instead.
+        'msg_name_privacy',
+        'msg_email_privacy',
         // The club library's two screens: a member's own list, and the shared
         // one. Both only render when filled, like every message above.
         'msg_my_library',
@@ -133,6 +139,26 @@ function load_default_texts() {
  */
 function custom_msg_option($key, $lang) {
     return $key . '_' . $lang;
+}
+
+/**
+ * The built-in wording a custom message falls back to when its box is empty,
+ * in one language — or '' for the messages that simply are not shown then.
+ * Read straight from that language's file, so the Options screen can show
+ * every language's default at once, whatever language the admin reads in.
+ * @param string $key
+ * @param string $lang
+ * @return string
+ */
+function custom_msg_builtin($key, $lang) {
+    static $map = ['msg_name_privacy' => 'privacy_note_name', 'msg_email_privacy' => 'privacy_note_email'];
+    static $dicts = [];
+    if (!isset($map[$key])) return '';
+    if (!isset($dicts[$lang])) {
+        $f = __DIR__ . '/../languages/' . preg_replace('/[^a-z]/', '', $lang) . '.php';
+        $dicts[$lang] = is_file($f) ? (array)(require $f) : [];
+    }
+    return (string)($dicts[$lang][$map[$key]] ?? '');
 }
 
 /**

@@ -51,14 +51,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $flash = t($hide ? 'texts_hidden_done' : 'texts_shown_done');
         }
 
-    } elseif ($act === 'add_privacy') {
-        // The privacy template again — for a club that deleted it, or wants a
-        // fresh copy next to its edited one. Starts HIDDEN, like the first
-        // one: it still holds "[fill in: …]" gaps.
-        $newId = custom_page_add_privacy(true);
+    } elseif ($act === 'add_privacy' || $act === 'add_rules') {
+        // A ready-made page again — for a club that deleted it, or wants a
+        // fresh copy next to its edited one. Starts HIDDEN, like the first.
+        $kind  = $act === 'add_rules' ? 'rules' : 'privacy';
+        $newId = custom_page_add_template($kind, true);
         if ($newId) {
-            log_action('page_add', 'privacy template');
-            $flash = t('texts_privacy_added');
+            log_action('page_add', $kind . ' template');
+            $flash = t($kind === 'rules' ? 'texts_rules_added' : 'texts_privacy_added');
         }
 
     } elseif ($act === 'delete' && $id > 0) {

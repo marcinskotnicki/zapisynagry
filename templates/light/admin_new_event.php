@@ -47,7 +47,7 @@ $dayLabel = function($i) {
           // decides it: with archives on, several events run side by side and
           // creating one leaves the others alone. Shown here rather than only
           // in Options, since this is the screen where the behaviour bites. ?>
-    <?php if (!public_archives_enabled()): ?>
+    <?php if (!multi_events_enabled()): ?>
         <p class="field-warn"><?= e(t('newevent_archive_warning')) ?></p>
     <?php endif; ?>
     <?php if (!empty($current)): // point at the tab that now owns renaming ?>

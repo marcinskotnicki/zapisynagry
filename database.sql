@@ -390,6 +390,16 @@ INSERT INTO options (key, value) VALUES
     -- behave (creating a new one no longer archives the old), so it must be a
     -- deliberate choice rather than a surprise on upgrade.
     ('public_archives',       '0'),
+    -- multi_events: several events open at once (event tabs; a new event does
+    -- not archive the previous; auto-archiving). Once part of public_archives,
+    -- now its own switch, so a club can run parallel events without showing
+    -- visitors its past ones. '' = never saved: follows public_archives, which
+    -- is what an updated site did before the split (multi_events_enabled()).
+    -- The first save of the options page writes a real 0/1.
+    ('multi_events',          ''),
+    -- archive_mask_names: in an ARCHIVED event, show visitors' names as their
+    -- first letter and stars ("K***"). Admins still see them in full. ON.
+    ('archive_mask_names',    '1'),
     ('archive_per_page',      '20'),   -- events per page on the public list
     ('admin_per_page',        '50'),   -- rows per page on admin lists
     -- Days of audit log to keep; 0 keeps everything. A year by default: the
@@ -403,6 +413,8 @@ INSERT INTO options (key, value) VALUES
     -- on an existing one. Then '1' for good, so a club that deletes the page
     -- does not get it back. (Admin → Texts can add the template again.)
     ('privacy_page_seeded',   '0'),
+    -- rules_page_seeded: the same for the ready-made meetup rules page.
+    ('rules_page_seeded',     '0'),
     ('log_pruned_on',         ''),      -- date of the last prune; throttles it to daily
     -- 0 = never auto-archive. Otherwise an event is archived this many days
     -- after its LAST day ends. Only consulted when public_archives is on.

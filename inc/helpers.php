@@ -248,8 +248,15 @@ function site_base_url() {
  */
 function privacy_note($kind) {
     if (!opt_bool('privacy_field_notes')) return '';
-    $key = $kind === 'email' ? 'privacy_note_email' : 'privacy_note_name';
-    return '<p class="field-note privacy-note privacy-note-' . ($kind === 'email' ? 'email' : 'name') . '">' . e(t($key)) . '</p>';
+    $email = $kind === 'email';
+    // The admin's own wording in the visitor's language (Options → Custom
+    // texts), else the built-in one in that language. Not opt_msg(): it would
+    // fall back to the DEFAULT language's custom text, and a Polish note is a
+    // worse answer for an English reader than the English default.
+    $lang = function_exists('lang_current') ? lang_current() : '';
+    $text = $lang !== '' ? trim((string)opt(custom_msg_option($email ? 'msg_email_privacy' : 'msg_name_privacy', $lang), '')) : '';
+    if ($text === '') $text = t($email ? 'privacy_note_email' : 'privacy_note_name');
+    return '<p class="field-note privacy-note privacy-note-' . ($email ? 'email' : 'name') . '">' . e($text) . '</p>';
 }
 
 /** Cookie name holding the guest's last-used name/email pair (JSON). */
@@ -760,7 +767,7 @@ function front_url($day, $eventId = 0, $anchor = '') {
     $url = 'index.php?day=' . (int)$day;
 
     $eventId = (int)$eventId;
-    if ($eventId > 0 && public_archives_enabled()) {
+    if ($eventId > 0 && event_id_in_urls()) {
         $current = current_event();
         if ((int)($current['id'] ?? 0) !== $eventId) {
             $url .= '&event=' . $eventId;
@@ -930,19 +937,33 @@ function custom_page($id) {
 }
 
 /* ---------------------------------------------------------------------------
- * The default privacy page (GDPR / RODO)
+ * Ready-made pages: the privacy policy (GDPR / RODO) and the meetup rules
  *
- * A club running this site collects names, emails and IP addresses, so it
- * needs to say what it keeps and why. Writing that from scratch is exactly
- * the job nobody gets round to, so every install starts with a template page
+ * PRIVACY: a club running this site collects names, emails and IP addresses,
+ * so it needs to say what it keeps and why. Writing that from scratch is
+ * exactly the job nobody gets round to, so every install starts with a page
  * describing what THIS software stores — the club fills in who it is, removes
  * what it does not use, or deletes the page.
  *
- * The text lives in defaults/privacy_<lang>.html (Trix-style markup, so
- * it survives being opened in the editor). {LOG_DELETED} / {LOG_KEPT} become
- * phrases stating the current log retention. Gaps for the club are marked "[uzupełnij: …]" / "[fill in: …]",
- * and Admin → Texts flags a page still holding one.
+ * RULES: a short, light-hearted house-rules page (cancel early, mind other
+ * people's games, no cheating, be decent) — ready to show as it is.
+ *
+ * Both are created ONCE per install (custom_pages_seed_templates()), HIDDEN —
+ * the admin reads them, adjusts and shows them — and never come back after
+ * being deleted; Admin → Texts can add either again.
+ *
+ * The text lives in defaults/<kind>_<lang>.html (Trix-style markup, so it
+ * survives being opened in the editor), its first line an HTML comment with
+ * the title. In the privacy page {LOG_DELETED} / {LOG_KEPT} become phrases
+ * stating the current log retention. Gaps for the club are marked
+ * "[uzupełnij: …]" / "[fill in: …]", and Admin → Texts flags a page still
+ * holding one.
  * --------------------------------------------------------------------------- */
+
+/** The ready-made page kinds, each with its once-per-install option flag. */
+function custom_page_template_kinds() {
+    return ['privacy' => 'privacy_page_seeded', 'rules' => 'rules_page_seeded'];
+}
 
 /** The marker that opens every gap the club has to fill in, per language. */
 function custom_page_placeholder_markers() {
@@ -958,43 +979,56 @@ function custom_page_has_placeholders($body) {
 }
 
 /**
- * The template's title and HTML in the site's default language (English for
- * any language without its own copy), or null if the file is missing.
+ * A ready-made page's title and HTML in the site's default language (English
+ * for any language without its own copy), or null for an unknown kind or a
+ * missing file.
+ * @param string      $kind  'privacy' | 'rules'
+ * @param string|null $lang
  * @return array|null  ['title' => ..., 'body' => ...]
  */
-function custom_page_privacy_template($lang = null) {
+function custom_page_template($kind, $lang = null) {
+    if (!isset(custom_page_template_kinds()[$kind])) return null;
     $lang = $lang ?: (string)opt('default_language');
-    $file = __DIR__ . '/../defaults/privacy_' . preg_replace('/[^a-z]/', '', $lang) . '.html';
-    if (!is_file($file)) { $lang = 'en'; $file = __DIR__ . '/../defaults/privacy_en.html'; }
+    $dir  = __DIR__ . '/../defaults/';
+    $file = $dir . $kind . '_' . preg_replace('/[^a-z]/', '', $lang) . '.html';
+    if (!is_file($file)) { $lang = 'en'; $file = $dir . $kind . '_en.html'; }
     if (!is_file($file)) return null;
     $html = (string)file_get_contents($file);
     // First line: the title, as an HTML comment, so the file stays plain HTML.
-    $title = $lang === 'pl' ? 'Polityka prywatności (RODO)' : 'Privacy policy (GDPR)';
+    $title = $kind;
     if (preg_match('/^<!--\s*title:\s*(.*?)\s*-->\s*/u', $html, $m)) {
         $title = $m[1];
         $html  = substr($html, strlen($m[0]));
     }
-    // Whole phrases, not just the number: with retention 0 (keep everything)
-    // "deleted after N days" has no N that makes it a sentence.
-    $days = (int)opt('log_retention_days');
-    if ($lang === 'pl') {
-        $deleted = $days > 0 ? 'są automatycznie usuwane po ' . $days . ' dniach' : 'są przechowywane bez ograniczenia czasu, dopóki nie usunie ich administrator';
-        $kept    = $days > 0 ? $days . ' dni' : 'bez ograniczenia czasu';
-    } else {
-        $deleted = $days > 0 ? 'are deleted automatically after ' . $days . ' days' : 'are kept without a time limit until an admin deletes them';
-        $kept    = $days > 0 ? $days . ' days' : 'no time limit';
+    if ($kind === 'privacy') {
+        // Whole phrases, not just the number: with retention 0 (keep
+        // everything) "deleted after N days" has no N that makes it a sentence.
+        $days = (int)opt('log_retention_days');
+        if ($lang === 'pl') {
+            $deleted = $days > 0 ? 'są automatycznie usuwane po ' . $days . ' dniach' : 'są przechowywane bez ograniczenia czasu, dopóki nie usunie ich administrator';
+            $kept    = $days > 0 ? $days . ' dni' : 'bez ograniczenia czasu';
+        } else {
+            $deleted = $days > 0 ? 'are deleted automatically after ' . $days . ' days' : 'are kept without a time limit until an admin deletes them';
+            $kept    = $days > 0 ? $days . ' days' : 'no time limit';
+        }
+        $html = str_replace(['{LOG_DELETED}', '{LOG_KEPT}'], [$deleted, $kept], $html);
     }
-    $html = str_replace(['{LOG_DELETED}', '{LOG_KEPT}'], [$deleted, $kept], $html);
     return ['title' => $title, 'body' => trim($html)];
 }
 
+/** The privacy template (kept for its callers). */
+function custom_page_privacy_template($lang = null) {
+    return custom_page_template('privacy', $lang);
+}
+
 /**
- * Add the template as a new page, at the end of the menu.
- * @param bool $hidden  Start it hidden (an admin adding it again by hand).
+ * Add a ready-made page as a new page, at the end of the menu.
+ * @param string $kind    'privacy' | 'rules'
+ * @param bool   $hidden  Start it hidden.
  * @return int  The new page's id, 0 if the template is missing.
  */
-function custom_page_add_privacy($hidden = false) {
-    $tpl = custom_page_privacy_template();
+function custom_page_add_template($kind, $hidden = true) {
+    $tpl = custom_page_template($kind);
     if (!$tpl) return 0;
     $next = (int)db_val('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM custom_pages');
     db_run('INSERT INTO custom_pages (title, body, sort_order, is_hidden) VALUES (?,?,?,?)',
@@ -1002,19 +1036,31 @@ function custom_page_add_privacy($hidden = false) {
     return (int)db()->lastInsertId();
 }
 
+/** The privacy page (kept for its callers). */
+function custom_page_add_privacy($hidden = true) {
+    return custom_page_add_template('privacy', $hidden);
+}
+
 /**
- * Once per install: create the privacy page, then never again — a club that
- * deletes it keeps it deleted. HIDDEN: it still holds "[fill in: …]" gaps
- * nobody but the club can fill, and those should not go public; the Texts tab
- * marks it "hidden" and "to fill in" until the admin is done and shows it.
- * Cheap to call on every front-page view: after the first time it is one
- * cached option read.
+ * Once per install, each ready-made page: create it, then never again — a
+ * club that deletes it keeps it deleted. HIDDEN: the privacy page still holds
+ * "[fill in: …]" gaps nobody but the club can fill, and the rules are the
+ * club's to adopt; the Texts tab marks them "hidden" until the admin shows
+ * them. Cheap on every front-page view: afterwards one cached option read
+ * per kind.
  * @return void
  */
+function custom_pages_seed_templates() {
+    foreach (custom_page_template_kinds() as $kind => $flag) {
+        if (opt($flag) !== '0') continue;   // '1', or an old database without the row
+        opt_set($flag, '1');                // first: a failure must not repeat on every view
+        if (custom_page_add_template($kind, true)) log_action('page_add', $kind . ' template');
+    }
+}
+
+/** Kept for its callers: seeds every ready-made page, privacy included. */
 function custom_pages_seed_privacy() {
-    if (opt('privacy_page_seeded') !== '0') return;   // '1', or an old database without the row
-    opt_set('privacy_page_seeded', '1');               // first: a failure must not repeat on every view
-    if (custom_page_add_privacy(true)) log_action('page_add', 'privacy template');
+    custom_pages_seed_templates();
 }
 
 /**
@@ -1188,8 +1234,42 @@ function rules_icon_html($tone, $label) {
          . '</svg></span>';
 }
 
+/**
+ * May VISITORS browse past (archived) events — the Archive list, the calendar,
+ * an archived event opened by its link, past events in the calendar export?
+ * (Admins always can.) Independent of multi_events_enabled() since the split:
+ * a single-event club can show its past events, and a multi-event club can
+ * keep them to itself.
+ * @return bool
+ */
 function public_archives_enabled() {
     return opt_bool('public_archives');
+}
+
+/**
+ * May several events be open at once? Event tabs on the front page, a new
+ * event leaves the previous one open, finished ones are archived by hand or
+ * by auto_archive_days. Off: one live event, and creating the next archives it.
+ *
+ * Until the admin first saves the options after the update the option is ''
+ * and follows public_archives — the single switch that used to mean both —
+ * so an updated site keeps working exactly as before.
+ * @return bool
+ */
+function multi_events_enabled() {
+    $v = (string)opt('multi_events', '');
+    return $v === '' ? opt_bool('public_archives') : $v === '1';
+}
+
+/**
+ * Do links name the event (?event=<id>)? Only needed when more than the one
+ * live event can be shown: several open ones, a public archive, or an admin
+ * looking at an archived event.
+ * @return bool
+ */
+function event_id_in_urls() {
+    return multi_events_enabled() || public_archives_enabled()
+        || (function_exists('is_admin') && is_admin());
 }
 
 /**
@@ -1235,7 +1315,7 @@ function current_event() {
     static $cache = false;
     if ($cache !== false) return $cache;
 
-    if (public_archives_enabled()) {
+    if (multi_events_enabled()) {
         /* Clubs using this feature publish months of dates at once, so "the
          * event that matters" is the SOONEST one still open, not the one added
          * most recently. Ordered by the event's first day, not by id — a club

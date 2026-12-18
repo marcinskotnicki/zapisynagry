@@ -34,7 +34,7 @@
 $tokenQS = $readonly && !empty($event['access_token'])
     ? ('&e=' . urlencode($event['access_token']))
     : '';
-if ($tokenQS === '' && public_archives_enabled()
+if ($tokenQS === '' && event_id_in_urls()
     && (int)($_GET['event'] ?? 0) === (int)$event['id']) {
     $tokenQS = '&event=' . (int)$event['id'];
 }

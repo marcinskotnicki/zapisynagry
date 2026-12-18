@@ -207,9 +207,19 @@ $groupEnd = function () { echo '</div></details>'; };
               // app holds exactly one live event and creating a new one archives
               // the previous automatically. Worth saying on the screen, because
               // an admin who wants two events at once has no way to guess that
-              // this is the setting that allows it. ?>
+              // this is the setting that allows it.
+              //
+              // Not $toggle(): the stored value may still be '' (never saved
+              // since the split), and the box must show what is in EFFECT. ?>
+        <div class="field field-check"><label>
+            <input type="checkbox" name="multi_events" value="1"<?= multi_events_enabled() ? ' checked' : '' ?>> <?= e(t('opt_multi_events')) ?>
+        </label></div>
+        <p class="field-note"><?= e(t('opt_multi_events_note')) ?></p>
+        <?php // What VISITORS may see of past events — separate since the split. ?>
         <?php $toggle('public_archives'); ?>
         <p class="field-note"><?= e(t('opt_public_archives_note')) ?></p>
+        <?php $toggle('archive_mask_names'); ?>
+        <p class="field-note"><?= e(t('opt_archive_mask_names_note')) ?></p>
         <?php
         $toggle('chat_enabled');
         $toggle('mailing_list');
@@ -464,9 +474,11 @@ $groupEnd = function () { echo '</div></details>'; };
     <?php /* 3. CUSTOM TEXTS */ ?>
     <?php $group('opt_group_texts'); ?>
         <?php
-        // The six optional custom texts, in the order a visitor meets them:
-        // homepage banner, add-game form, signup form, add-poll form, vote form,
-        // and the note above every email field. Empty = not rendered.
+        // The custom texts, in the order a visitor meets them: homepage banner,
+        // add-game form, signup form, add-poll form, vote form, the note above
+        // every email field, the two privacy notes, the libraries. Empty = not
+        // rendered — except where a built-in wording exists (the privacy
+        // notes): there empty = that wording, shown as the box's placeholder.
         //
         // One input PER LANGUAGE, generated from lang_available() rather than a
         // hardcoded pl/en pair — languages are auto-discovered from the
@@ -481,10 +493,14 @@ $groupEnd = function () { echo '</div></details>'; };
                     $optKey = custom_msg_option($msgKey, $lc); ?>
                     <div class="msg-lang-row">
                         <label class="msg-lang-code" for="<?= e($optKey) ?>"><?= e(strtoupper($lc)) ?></label>
+                        <?php $builtin = custom_msg_builtin($msgKey, $lc); ?>
                         <input type="text" id="<?= e($optKey) ?>" name="<?= e($optKey) ?>"
-                               value="<?= e(opt($optKey)) ?>">
+                               value="<?= e(opt($optKey)) ?>"<?= $builtin !== '' ? ' placeholder="' . e($builtin) . '"' : '' ?>>
                     </div>
                 <?php endforeach; ?>
+                <?php if (custom_msg_builtin($msgKey, 'en') !== ''): ?>
+                    <p class="field-note"><?= e(t('opt_msg_privacy_note')) ?></p>
+                <?php endif; ?>
             </div>
         <?php endforeach; ?>
 
@@ -645,7 +661,7 @@ $groupEnd = function () { echo '</div></details>'; };
             <?php // Only shown when it can actually bite: with public archives
                   // on, several events are live at once, so creating any one of
                   // them wipes a log that belongs to all of them. ?>
-            <?php if (public_archives_enabled() && opt('chat_scope') === 'event'): ?>
+            <?php if (multi_events_enabled() && opt('chat_scope') === 'event'): ?>
                 <p class="field-warn"><?= e(t('opt_chat_scope_warning')) ?></p>
             <?php endif; ?>
         </div>

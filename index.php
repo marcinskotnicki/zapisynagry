@@ -35,7 +35,7 @@ events_auto_archive();
 // to once a day inside the function, and a no-op when retention is set to 0.
 logs_prune();
 verification_codes_prune();    // expired one-time codes (they hold an email address)
-custom_pages_seed_privacy();   // once per install: the default privacy page
+custom_pages_seed_templates(); // once per install: the ready-made privacy and rules pages (hidden)
 
 // Decide which event to show: live (interactive) or an archived one (read-only).
 $resolved = event_resolve();
@@ -220,6 +220,9 @@ if (!$readonly && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? 
 
 // Build the day's tables (with nested games + players, polls, comments).
 $tables = $dayRow ? event_tables_full($dayRow['id']) : [];
+// An archived event shows people's names as "K***" (archive_mask_names) —
+// before the timeline is built from the same data, so it gets them masked too.
+if (event_names_masked($event)) $tables = event_tables_mask_names($tables);
 
 // Table-cap state for the view (controls whether the add-table button shows).
 $max        = opt_int('max_tables');
@@ -268,7 +271,7 @@ tpl_render('page_flash', ['flash' => flash_get(), 'flash_kind' => flash_kind()])
 // first — the same set and the same order as current_event() chooses from, so
 // the event the page landed on always has a tab. Only assembled when the
 // feature is on, so the usual single-event install pays nothing for it.
-$eventTabs = public_archives_enabled() ? events_active() : [];
+$eventTabs = multi_events_enabled() ? events_active() : [];
 
 /* The admin's opinion polls. TOP: above the event. BOTTOM: after the timeline,
  * so they are genuinely last rather than wedged between the tables and the

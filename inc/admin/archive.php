@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // created and a manual button here would fight that. Everything else —
     // renaming, managing days, deleting — is ordinary event administration and
     // has to work on every install.
-    if ($id > 0 && ($act === 'archive' || $act === 'unarchive') && public_archives_enabled()) {
+    if ($id > 0 && ($act === 'archive' || $act === 'unarchive') && multi_events_enabled()) {
         if ($act === 'archive') {
             db_run('UPDATE events SET is_archived = 1, archived_at = ? WHERE id = ?',
                    [gmdate('Y-m-d H:i:s'), $id]);
@@ -292,7 +292,7 @@ if ($editId > 0) {
             'event'      => $editEvent,
             'days'       => $editDays,
             'day_info'   => $dayInfo,
-            'can_manage' => public_archives_enabled() || (int)$editEvent['is_archived'] === 0,
+            'can_manage' => multi_events_enabled() || (int)$editEvent['is_archived'] === 0,
             'details'    => event_details_enabled(),
         ]);
         return;   // this tab renders the edit screen instead of the list
@@ -303,7 +303,7 @@ $tab_body = tpl_capture('admin_archive', [
     'events'      => $events,
     'base'        => $base,
     'csrf'        => csrf_field(),
-    'can_toggle'  => public_archives_enabled(),
+    'can_toggle'  => multi_events_enabled(),
     'page'        => $page,
     'pages'       => $pages,
 ]);

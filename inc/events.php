@@ -23,16 +23,23 @@
  *  per-event access_token, so archive links can be shared without exposing ids.
  * --------------------------------------------------------------------------- */
 function event_resolve() {
-    // Public archives on: an explicit ?event=<id> may name ANY event, and
-    // whether it is editable follows its own archived flag rather than the way
-    // it was reached. That is the whole point of the feature — a past event
-    // that was never archived stays live and editable.
-    if (public_archives_enabled()) {
+    // An explicit ?event=<id>: whether it is editable follows the event's own
+    // archived flag rather than the way it was reached — a past event that was
+    // never archived stays live and editable. Which ones may be opened:
+    //   an ARCHIVED event — with the public archive on (or for an admin);
+    //   an OPEN one       — with several events at once (or for an admin, or
+    //                       when it is simply the live event).
+    // Anything else falls through to the live event, as if no id was given.
+    if (event_id_in_urls()) {
         $id = (int)($_GET['event'] ?? 0);
         if ($id > 0) {
             $ev = db_one('SELECT * FROM events WHERE id = ? AND is_deleted = 0', [$id]);
             if ($ev) {
-                return ['event' => $ev, 'readonly' => (int)$ev['is_archived'] === 1];
+                $archived = (int)$ev['is_archived'] === 1;
+                $allowed  = is_admin() || ($archived
+                    ? public_archives_enabled()
+                    : (multi_events_enabled() || (int)(current_event()['id'] ?? 0) === (int)$ev['id']));
+                if ($allowed) return ['event' => $ev, 'readonly' => $archived];
             }
         }
     }
@@ -736,7 +743,7 @@ function calendar_normalise($year, $month) {
  * @return bool  False whenever the sweep is off, so callers need no extra test.
  */
 function event_auto_archive_due($eventId) {
-    if (!public_archives_enabled()) return false;
+    if (!multi_events_enabled()) return false;
     $days = opt_int('auto_archive_days');
     if ($days <= 0) return false;
 
@@ -748,7 +755,7 @@ function event_auto_archive_due($eventId) {
 }
 
 function events_auto_archive() {
-    if (!public_archives_enabled()) return 0;
+    if (!multi_events_enabled()) return 0;
     $days = opt_int('auto_archive_days');
     if ($days <= 0) return 0;
 
@@ -953,6 +960,78 @@ function event_tables_full($dayId) {
         $tbl['items'] = $items;
     }
     unset($tbl);                           // break the foreach reference
+    return $tables;
+}
+
+/* ---------------------------------------------------------------------------
+ * Names in ARCHIVED events (option archive_mask_names, on by default)
+ *
+ * A finished event stays online for months or years, often publicly, and the
+ * names on it are real people's. So in an archived event every visitor-entered
+ * name is shown as its first letter and stars: "Kuba" → "K***". The number of
+ * stars is fixed — matching the length would give the name's length away.
+ *
+ * Done ONCE on the loaded data (event_tables_full() → index.php), not in the
+ * templates: every card theme, the timeline and the poll lists then render the
+ * masked value without knowing about it. Admins see names in full; game
+ * titles, table names and comment TEXT are left alone.
+ * --------------------------------------------------------------------------- */
+
+/** "Kuba Nowak" → "K***". Empty stays empty. */
+function name_mask($name) {
+    $n = trim((string)$name);
+    if ($n === '') return $n;
+    return mb_strtoupper(mb_substr($n, 0, 1)) . '***';
+}
+
+/** Should names in this event be masked for the current visitor? */
+function event_names_masked($event) {
+    return $event && (int)($event['is_archived'] ?? 0) === 1
+        && opt_bool('archive_mask_names') && !is_admin();
+}
+
+/**
+ * Mask every person's name in event_tables_full()'s result: players (and who
+ * signed them up), who brings each game, poll authors, voters, and the authors
+ * of game and poll comments.
+ * @param array $tables
+ * @return array
+ */
+function event_tables_mask_names(array $tables) {
+    $maskRows = function (array $rows, array $keys) {
+        foreach ($rows as &$r) {
+            foreach ($keys as $k) {
+                if (isset($r[$k]) && is_string($r[$k])) $r[$k] = name_mask($r[$k]);
+            }
+        }
+        unset($r);
+        return $rows;
+    };
+    foreach ($tables as &$tbl) {
+        foreach ($tbl['items'] as &$it) {
+            $d = &$it['data'];
+            if ($it['type'] === 'game') {
+                foreach (['brings_name'] as $k) if (isset($d[$k])) $d[$k] = name_mask($d[$k]);
+                $d['players']  = $maskRows($d['players'] ?? [], ['name', 'signed_up_by', 'account_name']);
+                $d['comments'] = $maskRows($d['comments'] ?? [], ['name']);
+            } elseif ($it['type'] === 'poll') {
+                if (isset($d['proposer_name'])) $d['proposer_name'] = name_mask($d['proposer_name']);
+                $d['comments'] = $maskRows($d['comments'] ?? [], ['name']);
+                // poll_full() keeps the poll's options under 'games'.
+                foreach (($d['games'] ?? []) as $ci => $c) {
+                    if (isset($c['voters']) && is_array($c['voters'])) {
+                        $d['games'][$ci]['voters'] = array_map('name_mask', $c['voters']);
+                    }
+                    if (isset($c['voter_rows']) && is_array($c['voter_rows'])) {
+                        $d['games'][$ci]['voter_rows'] = $maskRows($c['voter_rows'], ['name', 'account_name']);
+                    }
+                }
+            }
+            unset($d);
+        }
+        unset($it);
+    }
+    unset($tbl);
     return $tables;
 }
 

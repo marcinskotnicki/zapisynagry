@@ -88,11 +88,16 @@
 <?php if (!$show_form): ?>
     <div class="form-actions">
         <a class="btn btn-primary" href="admin.php?tab=texts&amp;new=1"><?= e(t('texts_add')) ?></a>
-        <?php // The default privacy page again (it is created once per install). ?>
+        <?php // The ready-made pages again (each is created once per install). ?>
         <form method="post" action="admin.php?tab=texts" class="inline">
             <?= $csrf ?>
             <input type="hidden" name="action" value="add_privacy">
             <button class="btn"><?= e(t('texts_add_privacy')) ?></button>
+        </form>
+        <form method="post" action="admin.php?tab=texts" class="inline">
+            <?= $csrf ?>
+            <input type="hidden" name="action" value="add_rules">
+            <button class="btn"><?= e(t('texts_add_rules')) ?></button>
         </form>
     </div>
     <p class="field-note"><?= e(t('texts_add_privacy_note')) ?></p>

@@ -128,7 +128,7 @@ $OPTION_TOGGLES = [
     // it, and leaving it in the toggle list would have every save rewrite it to
     // 0 (an absent checkbox reads as off), destroying the legacy value that
     // header_brand_mode() falls back to.
-    'chat_enabled', 'public_archives', 'use_day_names', 'gdpr_prefill', 'privacy_field_notes',
+    'chat_enabled', 'public_archives', 'multi_events', 'archive_mask_names', 'use_day_names', 'gdpr_prefill', 'privacy_field_notes',
     'allow_self_delete',
     'home_event_list', 'event_list_by_day', 'hide_past_days', 'event_details', 'hide_event_tabs', 'event_stats',
     'calendar_export', 'calendar_game_export', 'calendar_email',
@@ -235,7 +235,10 @@ function options_import_data($data) {
         if (in_array($key, $skip, true)) { $skipped++; continue; }
 
         if (isset($toggles[$key])) {
-            // Anything but an exact "1" is off, matching how the form saves.
+            // Anything but an exact "1" is off, matching how the form saves —
+            // except multi_events' '' ("never saved: follow public_archives"),
+            // which an export of an updated site carries and must stay ''.
+            if ($key === 'multi_events' && (string)$val === '') { opt_set($key, ''); $applied++; continue; }
             opt_set($key, (string)$val === '1' ? '1' : '0');
             $applied++;
         } elseif (isset($values[$key])) {
