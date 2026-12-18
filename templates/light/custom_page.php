@@ -12,6 +12,9 @@
  * ============================================================================= */
 ?>
 <div class="card custom-page">
+    <?php if ((int)($page['is_hidden'] ?? 0) === 1): // only admins get this far ?>
+        <p class="msg msg-warn"><?= e(t('texts_hidden_notice')) ?></p>
+    <?php endif; ?>
     <h1><?= e($page['title']) ?></h1>
     <div class="custom-page-body"><?= $page['body'] ?></div>
 </div>

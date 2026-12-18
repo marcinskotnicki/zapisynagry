@@ -398,6 +398,11 @@ INSERT INTO options (key, value) VALUES
     -- data forever with no reason to is exactly what a retention period is
     -- for.
     ('log_retention_days',    '365'),
+    -- privacy_page_seeded: '0' until the default privacy (GDPR / RODO) page
+    -- has been created (hidden, for the club to fill in and show) once — on a fresh install and, through the updater,
+    -- on an existing one. Then '1' for good, so a club that deletes the page
+    -- does not get it back. (Admin → Texts can add the template again.)
+    ('privacy_page_seeded',   '0'),
     ('log_pruned_on',         ''),      -- date of the last prune; throttles it to daily
     -- 0 = never auto-archive. Otherwise an event is archived this many days
     -- after its LAST day ends. Only consulted when public_archives is on.
@@ -864,11 +869,16 @@ CREATE TABLE chat_messages (
 --
 --  Ordered by sort_order then id, so the admin can arrange the footer menu and
 --  new pages simply land at the end.
+--
+--  is_hidden: 1 = kept but switched off — not in the footer menu, and its
+--  address leads non-admins to the front page. Admins can still open it (with
+--  a notice), so it can be prepared before it goes public.
 CREATE TABLE custom_pages (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     title      TEXT NOT NULL,
     body       TEXT NOT NULL DEFAULT '',
     sort_order INTEGER NOT NULL DEFAULT 0,
+    is_hidden  INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

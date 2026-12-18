@@ -896,17 +896,106 @@ function consent_field() {
 function custom_pages() {
     static $cache = null;
     if ($cache === null) {
-        $cache = db_all('SELECT id, title FROM custom_pages ORDER BY sort_order, id');
+        // Hidden pages are kept, not listed (custom_pages.is_hidden).
+        $cache = db_all('SELECT id, title FROM custom_pages WHERE is_hidden = 0 ORDER BY sort_order, id');
     }
     return $cache;
 }
 
 /**
- * One page by id, or null.
+ * One page by id, or null. Hidden ones too: page.php decides who sees them.
  * @return array|null
  */
 function custom_page($id) {
     return db_one('SELECT * FROM custom_pages WHERE id = ?', [(int)$id]);
+}
+
+/* ---------------------------------------------------------------------------
+ * The default privacy page (GDPR / RODO)
+ *
+ * A club running this site collects names, emails and IP addresses, so it
+ * needs to say what it keeps and why. Writing that from scratch is exactly
+ * the job nobody gets round to, so every install starts with a template page
+ * describing what THIS software stores — the club fills in who it is, removes
+ * what it does not use, or deletes the page.
+ *
+ * The text lives in defaults/privacy_<lang>.html (Trix-style markup, so
+ * it survives being opened in the editor). {LOG_DELETED} / {LOG_KEPT} become
+ * phrases stating the current log retention. Gaps for the club are marked "[uzupełnij: …]" / "[fill in: …]",
+ * and Admin → Texts flags a page still holding one.
+ * --------------------------------------------------------------------------- */
+
+/** The marker that opens every gap the club has to fill in, per language. */
+function custom_page_placeholder_markers() {
+    return ['[uzupełnij', '[fill in'];
+}
+
+/** Does this body still hold a "[fill in: …]" gap? */
+function custom_page_has_placeholders($body) {
+    foreach (custom_page_placeholder_markers() as $m) {
+        if (mb_stripos((string)$body, $m) !== false) return true;
+    }
+    return false;
+}
+
+/**
+ * The template's title and HTML in the site's default language (English for
+ * any language without its own copy), or null if the file is missing.
+ * @return array|null  ['title' => ..., 'body' => ...]
+ */
+function custom_page_privacy_template($lang = null) {
+    $lang = $lang ?: (string)opt('default_language');
+    $file = __DIR__ . '/../defaults/privacy_' . preg_replace('/[^a-z]/', '', $lang) . '.html';
+    if (!is_file($file)) { $lang = 'en'; $file = __DIR__ . '/../defaults/privacy_en.html'; }
+    if (!is_file($file)) return null;
+    $html = (string)file_get_contents($file);
+    // First line: the title, as an HTML comment, so the file stays plain HTML.
+    $title = $lang === 'pl' ? 'Polityka prywatności (RODO)' : 'Privacy policy (GDPR)';
+    if (preg_match('/^<!--\s*title:\s*(.*?)\s*-->\s*/u', $html, $m)) {
+        $title = $m[1];
+        $html  = substr($html, strlen($m[0]));
+    }
+    // Whole phrases, not just the number: with retention 0 (keep everything)
+    // "deleted after N days" has no N that makes it a sentence.
+    $days = (int)opt('log_retention_days');
+    if ($lang === 'pl') {
+        $deleted = $days > 0 ? 'są automatycznie usuwane po ' . $days . ' dniach' : 'są przechowywane bez ograniczenia czasu, dopóki nie usunie ich administrator';
+        $kept    = $days > 0 ? $days . ' dni' : 'bez ograniczenia czasu';
+    } else {
+        $deleted = $days > 0 ? 'are deleted automatically after ' . $days . ' days' : 'are kept without a time limit until an admin deletes them';
+        $kept    = $days > 0 ? $days . ' days' : 'no time limit';
+    }
+    $html = str_replace(['{LOG_DELETED}', '{LOG_KEPT}'], [$deleted, $kept], $html);
+    return ['title' => $title, 'body' => trim($html)];
+}
+
+/**
+ * Add the template as a new page, at the end of the menu.
+ * @param bool $hidden  Start it hidden (an admin adding it again by hand).
+ * @return int  The new page's id, 0 if the template is missing.
+ */
+function custom_page_add_privacy($hidden = false) {
+    $tpl = custom_page_privacy_template();
+    if (!$tpl) return 0;
+    $next = (int)db_val('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM custom_pages');
+    db_run('INSERT INTO custom_pages (title, body, sort_order, is_hidden) VALUES (?,?,?,?)',
+           [$tpl['title'], $tpl['body'], $next, $hidden ? 1 : 0]);
+    return (int)db()->lastInsertId();
+}
+
+/**
+ * Once per install: create the privacy page, then never again — a club that
+ * deletes it keeps it deleted. HIDDEN: it still holds "[fill in: …]" gaps
+ * nobody but the club can fill, and those should not go public; the Texts tab
+ * marks it "hidden" and "to fill in" until the admin is done and shows it.
+ * Cheap to call on every front-page view: after the first time it is one
+ * cached option read.
+ * @return void
+ */
+function custom_pages_seed_privacy() {
+    if (opt('privacy_page_seeded') !== '0') return;   // '1', or an old database without the row
+    opt_set('privacy_page_seeded', '1');               // first: a failure must not repeat on every view
+    if (custom_page_add_privacy(true)) log_action('page_add', 'privacy template');
 }
 
 /**
@@ -1155,6 +1244,19 @@ function current_event() {
     // creating one archives the previous.
     $cache = db_one('SELECT * FROM events WHERE is_archived = 0 AND is_deleted = 0 ORDER BY id DESC LIMIT 1');
     return $cache;
+}
+
+/**
+ * Delete expired one-time verification codes.
+ * @return void
+ */
+function verification_codes_prune() {
+    // Expired one-time codes: useless, and each still holds the address it was
+    // sent to. Unused ones were otherwise kept for good. (inc/verify.php writes
+    // expires_at in UTC.) One small DELETE per front-page view.
+    try {
+        db_run('DELETE FROM verification_codes WHERE expires_at < ?', [gmdate('Y-m-d H:i:s')]);
+    } catch (Throwable $e) { /* an old database mid-update: next time */ }
 }
 
 /**

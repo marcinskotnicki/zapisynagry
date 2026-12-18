@@ -28,7 +28,16 @@
         <tbody>
             <?php foreach ($pages as $i => $p): ?>
                 <tr>
-                    <td data-label="<?= e(t('texts_page_title')) ?>"><a href="page.php?id=<?= (int)$p['id'] ?>"><?= e($p['title']) ?></a></td>
+                    <td data-label="<?= e(t('texts_page_title')) ?>">
+                        <a href="page.php?id=<?= (int)$p['id'] ?>"><?= e($p['title']) ?></a>
+                        <?php if ((int)$p['is_hidden'] === 1): ?>
+                            <span class="badge badge-muted page-hidden-badge"><?= e(t('texts_hidden_badge')) ?></span>
+                        <?php endif; ?>
+                        <?php // A template page still holding "[fill in: …]" gaps. ?>
+                        <?php if (custom_page_has_placeholders($p['body'])): ?>
+                            <span class="badge badge-warn page-todo-badge" title="<?= e(t('texts_todo_title')) ?>"><?= e(t('texts_todo_badge')) ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td data-label="<?= e(t('texts_order')) ?>" class="nowrap">
                         <?php // Menu order. Arrows rather than a number field: the
                               // only thing an admin wants here is "this one above
@@ -54,6 +63,14 @@
                     </td>
                     <td>
                         <a class="btn btn-small" href="admin.php?tab=texts&amp;edit=<?= (int)$p['id'] ?>"><?= e(t('edit')) ?></a>
+                        <?php // Hide / show: kept, just not public. ?>
+                        <form method="post" action="admin.php?tab=texts" class="inline">
+                            <?= $csrf ?>
+                            <input type="hidden" name="action" value="visibility">
+                            <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+                            <input type="hidden" name="hidden" value="<?= (int)$p['is_hidden'] === 1 ? '0' : '1' ?>">
+                            <button class="btn btn-small"><?= e(t((int)$p['is_hidden'] === 1 ? 'texts_show' : 'texts_hide')) ?></button>
+                        </form>
                         <form method="post" action="admin.php?tab=texts" class="inline"
                               onsubmit="return confirm('<?= e(t('texts_delete_confirm')) ?>');">
                             <?= $csrf ?>
@@ -69,7 +86,16 @@
 <?php endif; ?>
 
 <?php if (!$show_form): ?>
-    <p><a class="btn btn-primary" href="admin.php?tab=texts&amp;new=1"><?= e(t('texts_add')) ?></a></p>
+    <div class="form-actions">
+        <a class="btn btn-primary" href="admin.php?tab=texts&amp;new=1"><?= e(t('texts_add')) ?></a>
+        <?php // The default privacy page again (it is created once per install). ?>
+        <form method="post" action="admin.php?tab=texts" class="inline">
+            <?= $csrf ?>
+            <input type="hidden" name="action" value="add_privacy">
+            <button class="btn"><?= e(t('texts_add_privacy')) ?></button>
+        </form>
+    </div>
+    <p class="field-note"><?= e(t('texts_add_privacy_note')) ?></p>
 <?php else: ?>
 <fieldset>
     <legend><?= e($editing ? t('texts_edit_page') : t('texts_new_page')) ?></legend>
@@ -111,6 +137,13 @@
             <textarea class="js-html-source" rows="16" hidden aria-label="<?= e(t('texts_view_html')) ?>"></textarea>
 
             <p class="field-note"><?= e(t('texts_page_body_note')) ?></p>
+        </div>
+        <div class="field">
+            <label class="checkbox">
+                <input type="checkbox" name="is_hidden" value="1"<?= (int)($editing['is_hidden'] ?? 0) === 1 ? ' checked' : '' ?>>
+                <?= e(t('texts_hidden_label')) ?>
+            </label>
+            <p class="field-note"><?= e(t('texts_hidden_note')) ?></p>
         </div>
         <button type="submit" class="btn btn-primary"><?= e(t('save')) ?></button>
         <?php // Always offered now, not only when editing: the form can be open

@@ -15,13 +15,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id  = (int)($_POST['id'] ?? 0);
 
     if ($act === 'save') {
-        $title = trim((string)($_POST['title'] ?? ''));
-        $body  = (string)($_POST['body'] ?? '');
+        $title  = trim((string)($_POST['title'] ?? ''));
+        $body   = (string)($_POST['body'] ?? '');
+        $hidden = !empty($_POST['is_hidden']) ? 1 : 0;
 
         if (!text_has_content($title) || text_too_long($title, TEXT_NAME_MAX)) {
             $flash = t('texts_title_required');
         } elseif ($id > 0 && custom_page($id)) {
-            db_run('UPDATE custom_pages SET title = ?, body = ? WHERE id = ?', [$title, $body, $id]);
+            db_run('UPDATE custom_pages SET title = ?, body = ?, is_hidden = ? WHERE id = ?', [$title, $body, $hidden, $id]);
             log_action('page_edit', 'page #' . $id . ' ' . $title);
             $flash = t('texts_saved');
         } else {
@@ -29,13 +30,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // current maximum, so adding one never reshuffles the existing
             // order an admin has already arranged.
             $next = (int)db_val('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM custom_pages');
-            db_run('INSERT INTO custom_pages (title, body, sort_order) VALUES (?,?,?)',
-                   [$title, $body, $next]);
+            db_run('INSERT INTO custom_pages (title, body, sort_order, is_hidden) VALUES (?,?,?,?)',
+                   [$title, $body, $next, $hidden]);
             log_action('page_add', $title);
             $flash = t('texts_saved');
             // Land back on the list: the page is written, and leaving an empty
             // form open invites accidentally creating a second one.
             $_GET['new'] = null;
+        }
+
+    } elseif ($act === 'visibility' && $id > 0) {
+        // Hide / show without deleting: out of the footer menu, and its address
+        // leads visitors to the front page — admins can still open it.
+        $row = custom_page($id);
+        if ($row) {
+            $hide = ($_POST['hidden'] ?? '') === '1' ? 1 : 0;
+            db_run('UPDATE custom_pages SET is_hidden = ? WHERE id = ?', [$hide, $id]);
+            if ($hide) log_action('page_hide', 'page #' . $id . ' ' . $row['title']);
+            else       log_action('page_show', 'page #' . $id . ' ' . $row['title']);
+            $flash = t($hide ? 'texts_hidden_done' : 'texts_shown_done');
+        }
+
+    } elseif ($act === 'add_privacy') {
+        // The privacy template again — for a club that deleted it, or wants a
+        // fresh copy next to its edited one. Starts HIDDEN, like the first
+        // one: it still holds "[fill in: …]" gaps.
+        $newId = custom_page_add_privacy(true);
+        if ($newId) {
+            log_action('page_add', 'privacy template');
+            $flash = t('texts_privacy_added');
         }
 
     } elseif ($act === 'delete' && $id > 0) {
@@ -85,7 +108,7 @@ $needs_editor = $showForm;
 
 $tab_body = tpl_capture('admin_texts', [
     'csrf'      => csrf_field(),
-    'pages'     => db_all('SELECT id, title, sort_order FROM custom_pages ORDER BY sort_order, id'),
+    'pages'     => db_all('SELECT id, title, body, sort_order, is_hidden FROM custom_pages ORDER BY sort_order, id'),
     'editing'   => $editing,
     'show_form' => $showForm,
 ]);

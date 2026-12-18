@@ -34,6 +34,8 @@ events_auto_archive();
 // Same slot again: discard audit entries past their retention period. Throttled
 // to once a day inside the function, and a no-op when retention is set to 0.
 logs_prune();
+verification_codes_prune();    // expired one-time codes (they hold an email address)
+custom_pages_seed_privacy();   // once per install: the default privacy page
 
 // Decide which event to show: live (interactive) or an archived one (read-only).
 $resolved = event_resolve();

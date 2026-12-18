@@ -12,7 +12,11 @@ tg_setup();
 db_run("INSERT INTO users (email,password_hash,display_name,is_admin) VALUES ('adm@t.pl','x','Admin',1)");
 $adminId = (int)db()->lastInsertId();
 
-section('a default install has neither');
+// A fresh install now starts with the privacy page (test_privacypage.php).
+// These tests are about the menu mechanics, so: a site that deleted it.
+tg_set_opt('privacy_page_seeded', '1');
+
+section('a site without pages has neither');
 $plain = tg_get(0, 'index.php', []);
 ok(strpos($plain, 'footer-pages') === false, 'no footer menu when no pages exist');
 ok(strpos($plain, 'footer_custom') === false, 'and no custom block when the option is empty');
