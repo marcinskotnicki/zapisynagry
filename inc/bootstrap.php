@@ -121,6 +121,7 @@ auth_init();        // start session (current_user(), csrf_*, flash all need it)
 // from the footer would be too late to send it, so we do it up front instead.
 csrf_token();
 lang_load();        // pick + load language strings (t() now usable)
+custom_msgs_prefill_privacy();   // once per install: the privacy notes' standard wording
 tpl_init();         // pick active theme (tpl_render() now usable)
 
 /* ---- Members-only site --------------------------------------------------- *

@@ -474,8 +474,12 @@ inna'),                                -- game-language dropdown options, ONE PE
     ('gdpr_prefill',          '1'),
     -- privacy_field_notes: under every name and email field a visitor fills
     -- in, say what becomes of it — the name is shown publicly (so: not your
-    -- full name), the email is stored but never shown. ON by default.
+    -- full name), the email is stored but never shown. ON by default. The
+    -- wording is two custom texts (msg_name_privacy_*, msg_email_privacy_*).
     ('privacy_field_notes',   '1'),
+    -- privacy_notes_prefilled: '0' until those two texts have been filled
+    -- with the standard wording once (custom_msgs_prefill_privacy()).
+    ('privacy_notes_prefilled', '0'),
     -- antibot_delay_form / antibot_delay_click: minimum seconds between a
     -- guarded form's render and its submission (see inc/antibot.php). 0
     -- disables the check for that bucket. Ignored for logged-in users.

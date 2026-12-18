@@ -57,6 +57,13 @@ return [
         . 'gracze przy Twoim stole mogli się z Tobą skontaktować w sprawie tej '
         . 'gry. Nigdy nie jest pokazywany na stronie.',
 
+    // Notki pod polami imienia / pseudonimu i e-maila (prywatność).
+    'msg_name_privacy' =>
+        'To, co tu wpiszesz, będzie widoczne publicznie. Radzimy nie podawać '
+        . 'pełnego imienia i nazwiska.',
+    'msg_email_privacy' =>
+        'Adres e-mail zapisujemy w bazie danych, ale nie będzie widoczny publicznie.',
+
     // Własna biblioteka członka.
     'msg_my_library' =>
         'Wypisz gry, które masz, żeby inni wiedzieli, co jest pod ręką. '

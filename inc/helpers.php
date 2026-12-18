@@ -237,7 +237,8 @@ function site_base_url() {
  * The short note under a name or email field a visitor fills in, saying what
  * becomes of it: the NAME is shown publicly (so better not a full name), the
  * EMAIL is stored but never shown. Admin option privacy_field_notes (on by
- * default). Returns ready HTML, or '' when the option is off.
+ * default) switches both; the wording is the custom texts msg_name_privacy /
+ * msg_email_privacy. Returns ready HTML, or '' when off or the text is empty.
  *
  * Not used on the message form: there the name and address go to the one
  * recipient by email and are neither published nor kept — the note would be
@@ -249,13 +250,10 @@ function site_base_url() {
 function privacy_note($kind) {
     if (!opt_bool('privacy_field_notes')) return '';
     $email = $kind === 'email';
-    // The admin's own wording in the visitor's language (Options → Custom
-    // texts), else the built-in one in that language. Not opt_msg(): it would
-    // fall back to the DEFAULT language's custom text, and a Polish note is a
-    // worse answer for an English reader than the English default.
-    $lang = function_exists('lang_current') ? lang_current() : '';
-    $text = $lang !== '' ? trim((string)opt(custom_msg_option($email ? 'msg_email_privacy' : 'msg_name_privacy', $lang), '')) : '';
-    if ($text === '') $text = t($email ? 'privacy_note_email' : 'privacy_note_name');
+    // The wording is a custom text (Options → Custom texts), pre-filled with
+    // the standard one; like every custom text, empty = no note.
+    $text = opt_msg($email ? 'msg_email_privacy' : 'msg_name_privacy');
+    if ($text === '') return '';
     return '<p class="field-note privacy-note privacy-note-' . ($email ? 'email' : 'name') . '">' . e($text) . '</p>';
 }
 

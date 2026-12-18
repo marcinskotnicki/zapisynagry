@@ -476,9 +476,8 @@ $groupEnd = function () { echo '</div></details>'; };
         <?php
         // The custom texts, in the order a visitor meets them: homepage banner,
         // add-game form, signup form, add-poll form, vote form, the note above
-        // every email field, the two privacy notes, the libraries. Empty = not
-        // rendered — except where a built-in wording exists (the privacy
-        // notes): there empty = that wording, shown as the box's placeholder.
+        // every email field, the two privacy notes (with their on/off switch
+        // just above them), the libraries. Empty = not rendered.
         //
         // One input PER LANGUAGE, generated from lang_available() rather than a
         // hardcoded pl/en pair — languages are auto-discovered from the
@@ -487,20 +486,20 @@ $groupEnd = function () { echo '</div></details>'; };
         $langs = lang_available();
         sort($langs);
         foreach (custom_msg_keys() as $msgKey): ?>
+            <?php if ($msgKey === 'msg_name_privacy'): // the switch for the two notes that follow ?>
+                <?php $toggle('privacy_field_notes'); ?>
+                <p class="field-note"><?= e(t('opt_privacy_field_notes_note')) ?></p>
+            <?php endif; ?>
             <div class="field">
                 <label><?= e(t('opt_' . $msgKey)) ?></label>
                 <?php foreach ($langs as $lc):
                     $optKey = custom_msg_option($msgKey, $lc); ?>
                     <div class="msg-lang-row">
                         <label class="msg-lang-code" for="<?= e($optKey) ?>"><?= e(strtoupper($lc)) ?></label>
-                        <?php $builtin = custom_msg_builtin($msgKey, $lc); ?>
                         <input type="text" id="<?= e($optKey) ?>" name="<?= e($optKey) ?>"
-                               value="<?= e(opt($optKey)) ?>"<?= $builtin !== '' ? ' placeholder="' . e($builtin) . '"' : '' ?>>
+                               value="<?= e(opt($optKey)) ?>">
                     </div>
                 <?php endforeach; ?>
-                <?php if (custom_msg_builtin($msgKey, 'en') !== ''): ?>
-                    <p class="field-note"><?= e(t('opt_msg_privacy_note')) ?></p>
-                <?php endif; ?>
             </div>
         <?php endforeach; ?>
 
@@ -899,8 +898,6 @@ $groupEnd = function () { echo '</div></details>'; };
         <?php // Only meaningful once wording exists, so it sits directly under it. ?>
         <?php $toggle('gdpr_prefill'); ?>
         <p class="field-note"><?= e(t('opt_gdpr_prefill_note')) ?></p>
-        <?php $toggle('privacy_field_notes');   // "publicly visible" / "never shown" under the fields ?>
-        <p class="field-note"><?= e(t('opt_privacy_field_notes_note')) ?></p>
 
         <?php // Beside the consent wording, since it answers the same question
               // from the other side: consent says what they agreed to, this

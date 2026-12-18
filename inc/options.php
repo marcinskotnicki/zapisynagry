@@ -69,10 +69,9 @@ function custom_msg_keys() {
         'msg_adding_poll',
         'msg_voting',
         'msg_email_field',
-        // The privacy notes under name and email fields (privacy_note()). Unlike
-        // the rest, empty does NOT mean "nothing": it means the built-in
-        // wording (custom_msg_builtin()); the notes are switched off with the
-        // privacy_field_notes option instead.
+        // The privacy notes under name and email fields (privacy_note()). Like
+        // the rest: empty = not shown. Pre-filled once per install with the
+        // standard wording (custom_msgs_prefill_privacy()).
         'msg_name_privacy',
         'msg_email_privacy',
         // The club library's two screens: a member's own list, and the shared
@@ -142,23 +141,37 @@ function custom_msg_option($key, $lang) {
 }
 
 /**
- * The built-in wording a custom message falls back to when its box is empty,
- * in one language — or '' for the messages that simply are not shown then.
- * Read straight from that language's file, so the Options screen can show
- * every language's default at once, whatever language the admin reads in.
- * @param string $key
- * @param string $lang
- * @return string
+ * Once per install: put the standard wording into the two privacy-note boxes
+ * (name, email) in every language that has one — so the notes show from the
+ * start, yet behave like every other custom text: the admin edits or empties
+ * the box, and empty means no note.
+ *
+ * Only EMPTY boxes are filled. That includes a site updated from the version
+ * where an empty box still meant "show the default wording": its notes stay
+ * on screen rather than vanishing with the update.
+ *
+ * The job is claimed atomically (one UPDATE that only matches while the flag
+ * is still '0'), so two requests arriving together cannot both run it.
+ * Called from bootstrap; afterwards it costs one cached option read.
+ * @return void
  */
-function custom_msg_builtin($key, $lang) {
-    static $map = ['msg_name_privacy' => 'privacy_note_name', 'msg_email_privacy' => 'privacy_note_email'];
-    static $dicts = [];
-    if (!isset($map[$key])) return '';
-    if (!isset($dicts[$lang])) {
-        $f = __DIR__ . '/../languages/' . preg_replace('/[^a-z]/', '', $lang) . '.php';
-        $dicts[$lang] = is_file($f) ? (array)(require $f) : [];
+function custom_msgs_prefill_privacy() {
+    if (opt('privacy_notes_prefilled') !== '0') return;   // done, or no row yet
+    try {
+        $claimed = db_run("UPDATE options SET value = '1' WHERE key = 'privacy_notes_prefilled' AND value = '0'")
+                   ->rowCount() === 1;
+    } catch (Throwable $e) { return; }                     // a database mid-update: next time
+    $GLOBALS['OPTIONS']['privacy_notes_prefilled'] = '1';
+    if (!$claimed) return;
+    foreach (lang_available() as $lang) {
+        $texts = default_texts($lang);
+        foreach (['msg_name_privacy', 'msg_email_privacy'] as $key) {
+            if (!isset($texts[$key])) continue;
+            $optKey = custom_msg_option($key, $lang);
+            if (trim((string)opt($optKey, '')) !== '') continue;   // the club's own wording
+            opt_set($optKey, $texts[$key]);
+        }
     }
-    return (string)($dicts[$lang][$map[$key]] ?? '');
 }
 
 /**

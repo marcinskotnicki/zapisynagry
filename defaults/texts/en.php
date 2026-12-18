@@ -56,6 +56,13 @@ return [
         'Your email is only used to let the organiser or the other players at '
         . 'your table contact you about this game. It is never shown on the page.',
 
+    // Notes under name / nickname and email fields (privacy).
+    'msg_name_privacy' =>
+        'What you enter here will be publicly visible. We advise against using '
+        . 'your full first and last name.',
+    'msg_email_privacy' =>
+        'Your email address is stored in our database but will not be publicly visible.',
+
     // A member's own game library.
     'msg_my_library' =>
         'List the games you own so other members can see what is around. '
