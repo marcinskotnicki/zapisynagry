@@ -305,10 +305,27 @@ Domyślnie system pokazuje jedno wydarzenie — to bieżące. Dla większości k
 to wystarcza.
 
 Jeśli chcesz mieć otwarte zapisy na kilka spotkań jednocześnie (np. cotygodniowe
-granie i osobny turniej za miesiąc), włącz **Publiczne archiwum wydarzeń** —
+granie i osobny turniej za miesiąc), włącz **Kilka wydarzeń jednocześnie** —
 znajdziesz je w grupie **Ustawienia podstawowe**, razem z innymi przełącznikami
 włączającymi funkcje. Wtedy na górze strony pojawią się zakładki do przełączania
-między wydarzeniami.
+między wydarzeniami, a utworzenie nowego wydarzenia nie zamyka poprzedniego.
+
+Osobno, tuż pod nim, jest **Publiczne archiwum wydarzeń**: strona Archiwum (i
+kalendarz) z dawnymi, zakończonymi wydarzeniami, dostępna dla odwiedzających.
+Oba przełączniki działają niezależnie — możesz prowadzić kilka wydarzeń naraz,
+nie pokazując nikomu archiwum, albo odwrotnie. Zarchiwizowane wydarzenia zawsze
+widzisz Ty, jako administrator.
+
+**Ukrywaj imiona w zarchiwizowanych wydarzeniach** (włączone od początku) — w
+zakończonych, zarchiwizowanych wydarzeniach imiona graczy, osób przynoszących
+gry, autorów ankiet, głosujących i komentujących są pokazywane jako pierwsza
+litera i trzy gwiazdki. Gry i
+treść komentarzy zostają czytelne, a Ty jako administrator widzisz wszystko w
+całości.
+
+> Jeśli przed aktualizacją miałeś włączone **Publiczne archiwum wydarzeń**, po
+> aktualizacji włączone będą oba przełączniki — strona działa dokładnie tak jak
+> wcześniej. Wyłącz archiwum, jeśli chcesz zostawić tylko kilka wydarzeń naraz.
 
 > **Uwaga na dwa różne miejsca.** Sam przełącznik („czy w ogóle to włączamy”)
 > jest w **Ustawieniach podstawowych**. Szczegółowe ustawienia tej funkcji mają
@@ -431,6 +448,12 @@ Jeśli Twoja strona jej nie potrzebuje — po prostu ją usuń; nie wróci sama.
 Gdybyś jednak chciał(a) ją z powrotem, przycisk **Dodaj wzór polityki
 prywatności (RODO)** doda świeżą kopię (też ukrytą). Wzór to nie porada
 prawna — przeczytaj go, zanim go pokażesz.
+
+Obok czeka też **Zasady spotkań** — krótki regulamin z przymrużeniem oka
+(wypisz się, jeśli nie przyjdziesz; uważaj na cudze gry i napoje; nie oszukuj;
+bądź porządnym człowiekiem). Też zaczyna jako ukryty: przeczytaj, popraw po
+swojemu i kliknij **Pokaż**. Przycisk **Dodaj wzór zasad spotkań** doda go
+ponownie, gdybyś go usunął(-ęła).
 
 Własną stronę dodajesz przyciskiem **Dodaj nową stronę**: tytuł, treść, zapisz.
 

@@ -303,10 +303,25 @@ By default the system shows one event — the current one. For most clubs that i
 all they need.
 
 If you want sign-ups open for several meetups at the same time (say a weekly
-game night plus a tournament next month), switch on **Public event archive** —
+game night plus a tournament next month), switch on **Several events at once** —
 you will find it in the **Basic settings** group, along with the other switches
 that turn features on. Tabs for switching between events then appear at the top
-of the page.
+of the page, and creating a new event no longer closes the previous one.
+
+Separately, right below it, is **Public archive of events**: the Archive page
+(and calendar) of past, finished events, open to visitors. The two switches are
+independent — you can run several events at once without showing anyone the
+archive, or the other way round. You, as an admin, always see archived events.
+
+**Hide names in archived events** (on from the start) — in finished, archived
+events the names of players, people bringing games, poll authors, voters and
+commenters appear as their first letter and three stars. Games and what people
+wrote stay readable, and you
+as an admin see everything in full.
+
+> If you had **Public archive of events** switched on before the update, both
+> switches will be on afterwards — the site works exactly as it did. Switch the
+> archive off if you only want several events at once.
 
 > **Two different places.** The switch itself ("do we want this at all") is in
 > **Basic settings**. The detailed settings for the feature have their own group
@@ -428,6 +443,12 @@ If your site does not need it, just delete it; it will not come back by itself.
 Should you want it back, **Add the privacy policy template (GDPR)** adds a fresh
 copy (hidden as well). The template is not legal advice — read it before you
 show it.
+
+Next to it waits **Meetup rules** — a short, tongue-in-cheek code of conduct
+(cancel if you can't come; mind other people's games and your drinks; don't
+cheat; be a decent human being). It also starts hidden: read it, adjust it and
+click **Show**. **Add the meetup rules template** adds it again should you
+delete it.
 
 Your own pages: **Add a new page**, a title, the text, save.
 
