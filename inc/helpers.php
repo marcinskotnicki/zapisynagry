@@ -1053,7 +1053,20 @@ function custom_page_add_privacy($hidden = true) {
 function custom_pages_seed_templates() {
     foreach (custom_page_template_kinds() as $kind => $flag) {
         if (opt($flag) !== '0') continue;   // '1', or an old database without the row
-        opt_set($flag, '1');                // first: a failure must not repeat on every view
+        /* CLAIM the job atomically. The options above were read at the start
+         * of this request, so two front-page views arriving together (two
+         * tabs, a crawler, a browser preloading the page while the address is
+         * typed) would both still see '0' here — and both create the page:
+         * that is how clubs got the privacy and rules pages twice. One UPDATE
+         * that only matches while the value is still '0' succeeds for exactly
+         * one request; every other one changes no row and moves on. Set first,
+         * too: a failure below must not repeat on every view. */
+        // Tests only (tests/test_privacypage.php): widen the race window so two
+        // simultaneous views reliably overlap here. Never set in production.
+        if (($ms = (int)getenv('ZNG_TEST_SEED_DELAY_MS')) > 0) usleep($ms * 1000);
+        $claimed = db_run("UPDATE options SET value = '1' WHERE key = ? AND value = '0'", [$flag])->rowCount() === 1;
+        $GLOBALS['OPTIONS'][$flag] = '1';
+        if (!$claimed) continue;
         if (custom_page_add_template($kind, true)) log_action('page_add', $kind . ' template');
     }
 }
