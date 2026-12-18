@@ -128,7 +128,7 @@ $OPTION_TOGGLES = [
     // it, and leaving it in the toggle list would have every save rewrite it to
     // 0 (an absent checkbox reads as off), destroying the legacy value that
     // header_brand_mode() falls back to.
-    'chat_enabled', 'public_archives', 'use_day_names', 'gdpr_prefill',
+    'chat_enabled', 'public_archives', 'use_day_names', 'gdpr_prefill', 'privacy_field_notes',
     'allow_self_delete',
     'home_event_list', 'event_list_by_day', 'hide_past_days', 'event_details', 'hide_event_tabs', 'event_stats',
     'calendar_export', 'calendar_game_export', 'calendar_email',

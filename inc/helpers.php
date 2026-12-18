@@ -233,6 +233,25 @@ function site_base_url() {
  * the values are length-capped before use.
  * --------------------------------------------------------------------------- */
 
+/**
+ * The short note under a name or email field a visitor fills in, saying what
+ * becomes of it: the NAME is shown publicly (so better not a full name), the
+ * EMAIL is stored but never shown. Admin option privacy_field_notes (on by
+ * default). Returns ready HTML, or '' when the option is off.
+ *
+ * Not used on the message form: there the name and address go to the one
+ * recipient by email and are neither published nor kept — the note would be
+ * wrong.
+ *
+ * @param string $kind  'name' | 'email'
+ * @return string
+ */
+function privacy_note($kind) {
+    if (!opt_bool('privacy_field_notes')) return '';
+    $key = $kind === 'email' ? 'privacy_note_email' : 'privacy_note_name';
+    return '<p class="field-note privacy-note privacy-note-' . ($kind === 'email' ? 'email' : 'name') . '">' . e(t($key)) . '</p>';
+}
+
 /** Cookie name holding the guest's last-used name/email pair (JSON). */
 const GUEST_ID_COOKIE = 'guest_id';
 

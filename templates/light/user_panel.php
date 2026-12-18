@@ -78,6 +78,7 @@ $uid_field   = $as_admin
             <div class="field field-display_name">
                 <label for="display_name"><?= e(t('up_name')) ?></label>
                 <input type="text" id="display_name" name="display_name" value="<?= e($user['display_name']) ?>" maxlength="<?= TEXT_PERSON_MAX ?>" required>
+                <?= privacy_note('name') ?>
             </div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary"><?= e(t('up_save')) ?></button>
@@ -92,6 +93,7 @@ $uid_field   = $as_admin
             <div class="field field-email">
                 <label for="email"><?= e(t('up_email')) ?></label>
                 <input type="email" id="email" name="email" value="<?= e($user['email']) ?>" required>
+                <?= privacy_note('email') ?>
             </div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary"><?= e(t('up_save')) ?></button>

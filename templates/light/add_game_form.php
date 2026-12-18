@@ -170,12 +170,14 @@ $advLW = ($is_edit || $isBgg) ? ' adv-field' : '';
                          for a club-shelf game the same box just asks for a name. */ ?>
                 <label for="brings_name"><?= e(t(!empty($from_club) ? 'f_brings_club' : 'f_brings')) ?></label>
                 <input type="text" id="brings_name" name="brings_name" value="<?= e($game['brings_name']) ?>">
+                <?= privacy_note('name') ?>
             </div>
             <div class="field field-brings_email">
                 <?php // '*' only in global mode 1; in mode 2 the requirement is the
                       // proposer's own choice (the checkbox right below). ?>
                 <label for="brings_email"><?= e(t('f_email')) ?><?= email_require_mode() === 1 ? ' *' : '' ?></label>
                 <input type="email" id="brings_email" name="brings_email" value="<?= e($game['brings_email']) ?>">
+                <?= privacy_note('email') ?>
                 <?php if (opt_msg('msg_email_field') !== ''): ?>
                     <p class="field-note"><?= e(opt_msg('msg_email_field')) ?></p>
                 <?php endif; ?>

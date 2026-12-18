@@ -883,6 +883,8 @@ $groupEnd = function () { echo '</div></details>'; };
         <?php // Only meaningful once wording exists, so it sits directly under it. ?>
         <?php $toggle('gdpr_prefill'); ?>
         <p class="field-note"><?= e(t('opt_gdpr_prefill_note')) ?></p>
+        <?php $toggle('privacy_field_notes');   // "publicly visible" / "never shown" under the fields ?>
+        <p class="field-note"><?= e(t('opt_privacy_field_notes_note')) ?></p>
 
         <?php // Beside the consent wording, since it answers the same question
               // from the other side: consent says what they agreed to, this

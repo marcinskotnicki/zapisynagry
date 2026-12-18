@@ -414,11 +414,32 @@ Zakładka **Strony**.
 Możesz tu napisać dowolne strony, które pojawią się w menu na dole każdej
 strony — polityka prywatności, regulamin klubu, dojazd, cokolwiek.
 
-1. Kliknij **Dodaj nową stronę**.
-2. Wpisz tytuł (np. „Polityka prywatności”) i treść.
-3. Zapisz.
+**Polityka prywatności już tam jest.** Każda instalacja dostaje gotową stronę
+„Polityka prywatności (RODO)” — na razie **ukrytą**, bo są w niej luki, które
+możesz wypełnić tylko Ty. Opisuje, jakie dane zbiera ta strona, po co i jak
+długo je trzyma. Zostało Ci:
 
-Dopóki nie dodasz żadnej strony, menu w stopce w ogóle się nie pokazuje.
+1. Kliknij **Edytuj** przy tej stronie.
+2. Uzupełnij fragmenty w nawiasach kwadratowych, np. *[uzupełnij: adres
+   e-mail kontaktowy]* — kto prowadzi stronę, kontakt, hosting. Dopóki jakiś
+   został, lista oznacza stronę jako **do uzupełnienia**.
+3. Usuń to, z czego nie korzystasz (np. akapit o logowaniu przez Google).
+4. Odznacz „Ukryj tę stronę” i zapisz — albo zapisz i kliknij **Pokaż** na
+   liście. Dopiero wtedy pojawi się w menu w stopce.
+
+Jeśli Twoja strona jej nie potrzebuje — po prostu ją usuń; nie wróci sama.
+Gdybyś jednak chciał(a) ją z powrotem, przycisk **Dodaj wzór polityki
+prywatności (RODO)** doda świeżą kopię (też ukrytą). Wzór to nie porada
+prawna — przeczytaj go, zanim go pokażesz.
+
+Własną stronę dodajesz przyciskiem **Dodaj nową stronę**: tytuł, treść, zapisz.
+
+**Ukrywanie.** Przycisk **Ukryj** (albo pole „Ukryj tę stronę” w edycji)
+wyłącza stronę bez kasowania: znika z menu, a jej adres prowadzi odwiedzających
+na stronę główną. Ty nadal ją widzisz — z informacją, że jest ukryta — więc
+możesz ją spokojnie przygotować i dopiero potem **Pokazać**.
+
+Gdy nie ma żadnej widocznej strony, menu w stopce w ogóle się nie pokazuje.
 
 Potem możesz podlinkować tę stronę w treści zgody RODO — otwórz gotową stronę,
 skopiuj jej adres z paska przeglądarki i wklej go w link.
@@ -479,6 +500,11 @@ czym się zweryfikować, więc tu decydujesz, czy może go zmienić **każdy**
 spotkaniach w szkołach podstawowych — dzieci często nie mają e-maila, za to
 lubią robić sobie psikusy i usuwać nawzajem swoje gry. Przy pozostałych
 metodach to ustawienie jest pomijane.
+
+Opcja **Pozwól edytować zapisy graczy** (tuż obok, domyślnie wyłączona) dodaje
+przy każdym zapisanym graczu mały ołówek do poprawienia imienia, e-maila i
+znajomości zasad. Kto może z niego skorzystać — dokładnie tak samo jak przy
+wypisywaniu, według wybranej weryfikacji.
 
 ---
 

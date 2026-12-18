@@ -48,10 +48,12 @@
             <div class="field field-p_name">
                 <label for="p_name"><?= e(t('poll_name')) ?></label>
                 <input type="text" id="p_name" name="name" value="<?= e($draft['name']) ?>">
+                <?= privacy_note('name') ?>
             </div>
             <div class="field field-p_email">
                 <label for="p_email"><?= e(t('poll_email')) ?></label>
                 <input type="email" id="p_email" name="email" value="<?= e($draft['email']) ?>">
+                <?= privacy_note('email') ?>
                 <?php if (opt_msg('msg_email_field') !== ''): // optional admin note above email inputs ?>
                     <p class="field-note"><?= e(opt_msg('msg_email_field')) ?></p>
                 <?php endif; ?>

@@ -1810,3 +1810,8 @@ trix-toolbar .trix-button--dialog {
 .custom-page-body ul { margin: 0.4rem 0 0.8rem; padding-left: 1.3rem; }
 .custom-page-body li { margin-bottom: 0.45rem; }
 .custom-page-body > div { margin-bottom: 0.6rem; }
+
+/* The "publicly visible" / "never shown" note under name and email fields
+   (privacy_note()). Sits right under its input, a little tighter than a
+   regular field note, so it reads as part of that field. */
+.privacy-note { margin-top: 0.3rem; }

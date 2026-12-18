@@ -32,11 +32,13 @@
         <div class="field field-name">
             <label for="name"><?= e(t('signup_name')) ?></label>
             <input type="text" id="name" name="name" value="<?= e($form['name']) ?>" maxlength="<?= TEXT_PERSON_MAX ?>" required>
+            <?= privacy_note('name') ?>
         </div>
 
         <div class="field field-email">
             <label for="email"><?= e(t('signup_email')) ?><?= email_required_for_game($game) ? ' *' : '' ?></label>
             <input type="email" id="email" name="email" value="<?= e($form['email']) ?>">
+            <?= privacy_note('email') ?>
         </div>
 
         <div class="field field-knows">

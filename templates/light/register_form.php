@@ -23,10 +23,12 @@
         <div class="field field-name">
             <label for="name"><?= e(t('reg_name')) ?> *</label>
             <input type="text" id="name" name="name" value="<?= e($form['name']) ?>" maxlength="<?= TEXT_PERSON_MAX ?>" required autofocus>
+            <?= privacy_note('name') ?>
         </div>
         <div class="field field-email">
             <label for="email"><?= e(t('signup_email')) ?> *</label>
             <input type="email" id="email" name="email" value="<?= e($form['email']) ?>" required>
+            <?= privacy_note('email') ?>
             <?php if (opt_msg('msg_email_field') !== ''): // the shared email-field note ?>
                 <p class="field-note"><?= e(opt_msg('msg_email_field')) ?></p>
             <?php endif; ?>

@@ -460,6 +460,10 @@ inna'),                                -- game-language dropdown options, ONE PE
     -- exact wording. Convenience for regulars; switch it off for the
     -- stricter reading, where every consent is a fresh affirmative tick.
     ('gdpr_prefill',          '1'),
+    -- privacy_field_notes: under every name and email field a visitor fills
+    -- in, say what becomes of it — the name is shown publicly (so: not your
+    -- full name), the email is stored but never shown. ON by default.
+    ('privacy_field_notes',   '1'),
     -- antibot_delay_form / antibot_delay_click: minimum seconds between a
     -- guarded form's render and its submission (see inc/antibot.php). 0
     -- disables the check for that bucket. Ignored for logged-in users.

@@ -411,11 +411,32 @@ The **Pages** tab.
 Here you can write any pages you like, and they appear as a menu at the bottom
 of every page — privacy policy, club rules, how to get there, whatever you need.
 
-1. Click **Add a new page**.
-2. Give it a title (e.g. "Privacy policy") and the text.
-3. Save.
+**The privacy policy is already there.** Every install gets a ready "Privacy
+policy (GDPR)" page — **hidden** for now, because it has gaps only you can
+fill. It describes what data the site collects, why and for how long. What is
+left for you:
 
-Until you add a page, the footer menu does not appear at all.
+1. Click **Edit** next to it.
+2. Fill in the parts in square brackets, e.g. *[fill in: contact email
+   address]* — who runs the site, contact, hosting. While any is left, the
+   list marks the page **to fill in**.
+3. Remove what you do not use (e.g. the paragraph on signing in with Google).
+4. Untick "Hide this page" and save — or save and click **Show** in the list.
+   Only then does it appear in the footer menu.
+
+If your site does not need it, just delete it; it will not come back by itself.
+Should you want it back, **Add the privacy policy template (GDPR)** adds a fresh
+copy (hidden as well). The template is not legal advice — read it before you
+show it.
+
+Your own pages: **Add a new page**, a title, the text, save.
+
+**Hiding.** **Hide** (or "Hide this page" in the editor) switches a page off
+without deleting it: it leaves the menu, and its address takes visitors to the
+front page. You still see it — with a notice that it is hidden — so you can
+prepare it in peace and **Show** it when it is ready.
+
+When no page is visible, the footer menu does not appear at all.
 
 You can then link that page from the consent text: open the finished page, copy
 its address from the browser bar, and paste it into the link.
@@ -476,6 +497,11 @@ change it (the default) or **only admins**. The second is handy at primary
 school events, for instance — children often have no email, and enjoy
 pranking each other by deleting one another's games. With the other methods
 this setting is ignored.
+
+The **Allow editing player sign-ups** option (right next to it, off by default)
+adds a small pen beside each signed-up player, for correcting the name, email
+and rules knowledge. Who may use it follows exactly the same rules as
+resigning, under the chosen verification.
 
 ---
 

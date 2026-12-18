@@ -35,11 +35,13 @@
         <div class="field field-name">
             <label for="name"><?= e(t('signup_name')) ?></label>
             <input type="text" id="name" name="name" value="<?= e($form['name']) ?>" required>
+            <?= privacy_note('name') ?>
         </div>
 
         <div class="field field-email">
             <label for="email"><?= e(t('signup_email')) ?><?= email_required_for_poll($poll) ? ' *' : '' ?></label>
             <input type="email" id="email" name="email" value="<?= e($form['email']) ?>">
+            <?= privacy_note('email') ?>
         </div>
         <?php if (opt_msg('msg_email_field') !== ''): ?>
             <p class="field-note"><?= e(opt_msg('msg_email_field')) ?></p>

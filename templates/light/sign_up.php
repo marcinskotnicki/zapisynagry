@@ -43,6 +43,7 @@
         <div class="field field-name">
             <label for="name"><?= e(signup_proxy_enabled() ? t('signup_your_name') : t('signup_name')) ?></label>
             <input type="text" id="name" name="name" value="<?= e($form['name']) ?>" maxlength="<?= TEXT_PERSON_MAX ?>" required>
+            <?= privacy_note('name') ?>
         </div>
 
         <?php // Signing somebody else up — a parent entering a child. Optional:
@@ -51,6 +52,7 @@
             <div class="field field-player_name">
                 <label for="player_name"><?= e(t('signup_player_name')) ?></label>
                 <input type="text" id="player_name" name="player_name" value="<?= e($form['player_name'] ?? '') ?>" maxlength="<?= TEXT_PERSON_MAX ?>">
+                <?= privacy_note('name') ?>
                 <p class="field-note"><?= e(t('signup_player_name_note')) ?></p>
             </div>
         <?php endif; ?>
@@ -58,6 +60,7 @@
         <div class="field field-email">
             <label for="email"><?= e(t('signup_email')) ?><?= email_required_for_game($game) ? ' *' : '' ?></label>
             <input type="email" id="email" name="email" value="<?= e($form['email']) ?>">
+            <?= privacy_note('email') ?>
         </div>
         <?php if (opt_msg('msg_email_field') !== ''): ?>
             <p class="field-note"><?= e(opt_msg('msg_email_field')) ?></p>
